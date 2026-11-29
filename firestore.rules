@@ -1,0 +1,409 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasUserProfile() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Validation Blueprint: UserProfile (/users/{userId})
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'storeName', 'theme',
+          'pushEnabled', 'highRiskThreshold', 'rtoAlertThreshold',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'storeName', 'theme',
+          'pushEnabled', 'highRiskThreshold', 'rtoAlertThreshold',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100
+        && data.theme is string && data.theme.size() <= 10 && data.theme in ['light', 'dark']
+        && data.pushEnabled is bool
+        && data.highRiskThreshold is number && data.highRiskThreshold >= 25 && data.highRiskThreshold <= 90
+        && data.rtoAlertThreshold is number && data.rtoAlertThreshold >= 5 && data.rtoAlertThreshold <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: OrderRecord (/orders/{orderId})
+    function isValidOrderRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'orderId', 'orderDate', 'customerId', 'phone',
+          'address', 'pincode', 'paymentMode', 'orderValue', 'orderStatus',
+          'returnFlag', 'refundFlag', 'returnReason', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'orderId', 'orderDate', 'customerId', 'phone',
+          'address', 'pincode', 'paymentMode', 'orderValue', 'orderStatus',
+          'returnFlag', 'refundFlag', 'returnReason', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 64 && data.orderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.orderDate is string && data.orderDate.size() >= 1 && data.orderDate.size() <= 32
+        && data.customerId is string && data.customerId.size() <= 64
+        && data.phone is string && data.phone.size() <= 24
+        && data.address is string && data.address.size() <= 200
+        && data.pincode is string && data.pincode.size() <= 20
+        && data.paymentMode is string && data.paymentMode.size() >= 1 && data.paymentMode.size() <= 32
+        && data.orderValue is number && data.orderValue >= 0
+        && data.orderStatus is string && data.orderStatus.size() >= 1 && data.orderStatus.size() <= 40
+        && data.returnFlag is bool
+        && data.refundFlag is bool
+        && data.returnReason is string && data.returnReason.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CustomerReview (/reviews/{reviewId})
+    function isValidCustomerReview(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerId', 'decision', 'notes', 'riskScoreAtReview', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerId', 'decision', 'notes', 'riskScoreAtReview', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 64
+        && data.decision is string && data.decision.size() <= 32 && data.decision in ['approved', 'watchlist', 'cod_restricted', 'manual_verification']
+        && data.notes is string && data.notes.size() <= 500
+        && data.riskScoreAtReview is number && data.riskScoreAtReview >= 0 && data.riskScoreAtReview <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RiskNotification (/notifications/{notificationId})
+    function isValidRiskNotification(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'message', 'severity', 'category', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'message', 'severity', 'category', 'read', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 400
+        && data.severity is string && data.severity.size() <= 16 && data.severity in ['high', 'medium', 'low', 'info']
+        && data.category is string && data.category.size() <= 32 && data.category in ['risk_spike', 'rto_surge', 'identity_cluster', 'system']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: ImportAudit (/imports/{importId})
+    function isValidImportAudit(data) {
+      return data.keys().hasAll([
+          'ownerId', 'importId', 'fileName', 'storeName', 'importedAt',
+          'rowsRead', 'rowsAccepted', 'rowsQuarantined', 'duplicatesRemoved',
+          'conflictingDuplicates', 'repairedValueCount', 'qualityScore', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'importId', 'fileName', 'storeName', 'importedAt',
+          'rowsRead', 'rowsAccepted', 'rowsQuarantined', 'duplicatesRemoved',
+          'conflictingDuplicates', 'repairedValueCount', 'qualityScore', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.importId is string && data.importId.size() >= 1 && data.importId.size() <= 64 && data.importId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100
+        && data.importedAt is string && data.importedAt.size() >= 1 && data.importedAt.size() <= 40
+        && data.rowsRead is number && data.rowsRead >= 0
+        && data.rowsAccepted is number && data.rowsAccepted >= 0
+        && data.rowsQuarantined is number && data.rowsQuarantined >= 0
+        && data.duplicatesRemoved is number && data.duplicatesRemoved >= 0
+        && data.conflictingDuplicates is number && data.conflictingDuplicates >= 0
+        && data.repairedValueCount is number && data.repairedValueCount >= 0
+        && data.qualityScore is number && data.qualityScore >= 0 && data.qualityScore <= 100
+        && data.createdAt is timestamp;
+    }
+
+    // 1. User Profiles Collection (PII Isolated to Owner Only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'storeName', 'theme', 'pushEnabled',
+          'highRiskThreshold', 'rtoAlertThreshold', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId);
+    }
+
+    // 2. Orders Collection
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrderRecord(incoming())
+        && incoming().createdAt == request.time
+        && hasUserProfile();
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrderRecord(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderStatus', 'returnFlag', 'refundFlag', 'returnReason'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(orderId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Customer Reviews Collection
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidCustomerReview(incoming())
+        && incoming().updatedAt == request.time
+        && hasUserProfile();
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidCustomerReview(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().customerId == existing().customerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'decision', 'notes', 'riskScoreAtReview', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 4. Risk Notifications Collection
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidRiskNotification(incoming())
+        && incoming().createdAt == request.time
+        && hasUserProfile();
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidRiskNotification(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isVerifiedUser()
+        && isValidId(notificationId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 5. Import Audit Collection (Immutable per-import summary)
+    match /imports/{importId} {
+      allow get: if isSignedIn() && isValidId(importId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(importId)
+        && isValidImportAudit(incoming())
+        && incoming().createdAt == request.time
+        && hasUserProfile();
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(importId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: TeamMember (/team_members/{memberId})
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+          'ownerId', 'memberId', 'email', 'displayName',
+          'role', 'status', 'emailAlertsOptIn', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'memberId', 'email', 'displayName',
+          'role', 'status', 'emailAlertsOptIn', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 && data.memberId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role is string && data.role.size() <= 16 && data.role in ['admin', 'analyst', 'viewer']
+        && data.status is string && data.status.size() <= 16 && data.status in ['invited', 'active', 'revoked']
+        && data.emailAlertsOptIn is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 6. Workspace Team Members Collection (Owner-managed RBAC roster; invited members may read own invite)
+    match /team_members/{memberId} {
+      allow get: if isSignedIn()
+        && isValidId(memberId)
+        && (
+          existing().ownerId == request.auth.uid
+          || (request.auth.token.email_verified == true && existing().email == request.auth.token.email)
+        );
+      allow list: if isSignedIn()
+        && (
+          existing().ownerId == request.auth.uid
+          || (request.auth.token.email_verified == true && existing().email == request.auth.token.email)
+        );
+      allow create: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidTeamMember(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasUserProfile();
+      allow update: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidTeamMember(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().memberId == existing().memberId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'status', 'emailAlertsOptIn', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(memberId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: AlertMailConfig (/mail_configs/{configId})
+    function isValidAlertMailConfig(data) {
+      return data.keys().hasAll([
+          'ownerId', 'emailAlertsEnabled', 'minSeverity', 'recipients', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'emailAlertsEnabled', 'minSeverity', 'recipients', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.emailAlertsEnabled is bool
+        && data.minSeverity is string && data.minSeverity.size() <= 16 && data.minSeverity in ['high', 'medium', 'all']
+        && data.recipients is list && data.recipients.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    // 7. Alert Email Configuration Collection
+    match /mail_configs/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && isValidAlertMailConfig(incoming())
+        && incoming().updatedAt == request.time
+        && hasUserProfile();
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && isValidAlertMailConfig(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'emailAlertsEnabled', 'minSeverity', 'recipients', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(configId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: PlaybookConfig (/playbook_configs/{configId})
+    function isValidPlaybookConfig(data) {
+      return data.keys().hasAll([
+          'ownerId', 'autoVerifyHighCod', 'highCodVerifyAmount',
+          'autoHoldIdentityRings', 'autoBlockHighRtoZones',
+          'autoEmailOnRtoSurge', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'autoVerifyHighCod', 'highCodVerifyAmount',
+          'autoHoldIdentityRings', 'autoBlockHighRtoZones',
+          'autoEmailOnRtoSurge', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.autoVerifyHighCod is bool
+        && data.highCodVerifyAmount is number && data.highCodVerifyAmount >= 0 && data.highCodVerifyAmount <= 1000000
+        && data.autoHoldIdentityRings is bool
+        && data.autoBlockHighRtoZones is bool
+        && data.autoEmailOnRtoSurge is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // 8. Automated Risk Playbook Configuration Collection
+    match /playbook_configs/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && isValidPlaybookConfig(incoming())
+        && incoming().updatedAt == request.time
+        && hasUserProfile();
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && isValidPlaybookConfig(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'autoVerifyHighCod', 'highCodVerifyAmount',
+          'autoHoldIdentityRings', 'autoBlockHighRtoZones',
+          'autoEmailOnRtoSurge', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(configId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,18 @@
+# Not needed by the Vercel build or the /api function.
+# Keep: src/, server/, api/, public/, index.html, vite.config.ts, tsconfig.json,
+#       package*.json, vercel.json, firebase-applet-config.json (read by server/env.ts)
+test-data/
+docs/
+supabase/
+.github/
+Dockerfile
+docker-compose.yml
+.dockerignore
+**/*.test.ts
+firestore.rules.test.ts
+security_spec.md
+firebase-blueprint.json
+metadata.json
+.env
+.env.*
+!.env.example

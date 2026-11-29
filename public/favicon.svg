@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="rtoiqRibbon" x1="5" y1="6" x2="27" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00C85B" />
+      <stop offset="100%" stop-color="#008E50" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#0D1821" />
+  <path
+    d="M6.8 6.5H17.6C22.4 6.5 25.4 9.3 25.4 13.4C25.4 17.5 22.4 20.2 17.6 20.2H15.5Q14.6 20.2 14.0 19.5L10.9 16.0Q10.5 15.4 11.4 15.4H17.1C19.3 15.4 20.6 14.4 20.6 12.9C20.6 11.4 19.3 10.4 17.1 10.4H10.6Q9.7 10.4 9.1 9.7L6.3 6.9Q5.9 6.5 6.8 6.5Z"
+    fill="url(#rtoiqRibbon)"
+  />
+  <path
+    d="M10.4 17.9Q11.2 16.8 12.1 17.8L18.8 25.3Q19.5 26.2 18.3 26.2H6.1Q4.9 26.2 5.6 25.2Z"
+    fill="#009655"
+  />
+</svg>

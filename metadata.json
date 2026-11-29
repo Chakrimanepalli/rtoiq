@@ -1,0 +1,6 @@
+{
+  "name": "RTOIQ — Refund, Return & COD Risk Analytics",
+  "description": "Cloud-synced D2C order return, RTO, and refund risk analytics with customer risk scoring and surge alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

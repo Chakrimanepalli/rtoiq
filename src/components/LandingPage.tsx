@@ -1,0 +1,551 @@
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
+import { RtoiqLogo } from './RtoiqLogo';
+import { LEGAL_ROUTES, type LegalRouteSlug } from '../legal/constants';
+import type { LegalTab } from './LegalComplianceModal';
+
+interface LandingPageProps {
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onEnterWorkspace: () => void;
+  onNavigateLegal: (path: LegalRouteSlug) => void;
+  onOpenLegal?: (tab: LegalTab) => void;
+}
+
+interface PreviewScenario {
+  id: string;
+  tabLabel: string;
+  orderId: string;
+  paymentMode: string;
+  orderValueInr: number;
+  pincode: string;
+  heuristicScore: number;
+  decisionCode: 'REQUIRE_PREPAID' | 'VERIFY_WHATSAPP' | 'ALLOW_COD';
+  decisionLabel: string;
+  statusKind: 'danger' | 'warn' | 'safe';
+  signals: string[];
+  actionNote: string;
+}
+
+const PREVIEW_SCENARIOS: PreviewScenario[] = [
+  {
+    id: 'ring',
+    tabLabel: 'Shared Phone',
+    orderId: 'ORD-88412',
+    paymentMode: 'COD',
+    orderValueInr: 3490,
+    pincode: '560068',
+    heuristicScore: 84,
+    decisionCode: 'REQUIRE_PREPAID',
+    decisionLabel: 'Require Prepaid Checkout',
+    statusKind: 'danger',
+    signals: [
+      'Phone shared across 4 guest customer IDs with 3 prior COD RTOs',
+      'Postal zone 560068 averages 31.4% courier RTO (142 orders)',
+    ],
+    actionNote: 'Switch to UPI or card link before dispatch.',
+  },
+  {
+    id: 'zone',
+    tabLabel: 'High-RTO Zone',
+    orderId: 'ORD-88429',
+    paymentMode: 'COD',
+    orderValueInr: 2650,
+    pincode: '201301',
+    heuristicScore: 48,
+    decisionCode: 'VERIFY_WHATSAPP',
+    decisionLabel: 'Confirm via WhatsApp',
+    statusKind: 'warn',
+    signals: [
+      'First-time customer ID on high-value COD order',
+      'Postal zone 201301 averages 24.8% courier RTO (96 orders)',
+    ],
+    actionNote: 'Send delivery confirmation before packing.',
+  },
+  {
+    id: 'clean',
+    tabLabel: 'Verified Prepaid',
+    orderId: 'ORD-88450',
+    paymentMode: 'PREPAID',
+    orderValueInr: 1890,
+    pincode: '400001',
+    heuristicScore: 8,
+    decisionCode: 'ALLOW_COD',
+    decisionLabel: 'Clear for Dispatch',
+    statusKind: 'safe',
+    signals: [
+      'Prepaid order with 6 prior clean deliveries and zero returns',
+      'Low-risk zone 400001 (6.2% historical RTO across 210 orders)',
+    ],
+    actionNote: 'Release straight to courier pickup.',
+  },
+];
+
+const STEPS = [
+  {
+    step: '01',
+    title: 'Open the workspace',
+    description:
+      'Start right away with built-in sample orders—no sign-up wall or setup steps required.',
+  },
+  {
+    step: '02',
+    title: 'Upload your order CSV',
+    description:
+      'Standardize messy dates, phone digits, and duplicates automatically in your browser.',
+  },
+  {
+    step: '03',
+    title: 'Export dispatch queues',
+    description:
+      'Download WhatsApp confirmation lists, pincode COD blocklists, or call /api/risk/check.',
+  },
+] as const;
+
+const CAPABILITIES = [
+  {
+    index: '01',
+    title: 'Shared Phone & Address Rings',
+    detail:
+      'Spot repeat returners creating fresh guest accounts by grouping normalized phones and street addresses.',
+  },
+  {
+    index: '02',
+    title: 'Reliable Zone Thresholds',
+    detail:
+      'Flag high-RTO pincodes only once 30+ orders exist, keeping courier failures separate from sizing returns.',
+  },
+  {
+    index: '03',
+    title: 'Pre-Dispatch Risk API',
+    detail:
+      'Query POST /api/risk/check with a scoped key to receive ALLOW_COD, VERIFY_WHATSAPP, or REQUIRE_PREPAID.',
+  },
+  {
+    index: '04',
+    title: 'Storefront & Courier Webhooks',
+    detail:
+      'Verify HMAC-signed events from Shopify, WooCommerce, Shiprocket, and Delhivery in isolated workspaces.',
+  },
+] as const;
+
+export const LandingPage: React.FC<LandingPageProps> = ({
+  theme,
+  onToggleTheme,
+  onEnterWorkspace,
+  onNavigateLegal,
+  onOpenLegal,
+}) => {
+  const [selectedScenarioId, setSelectedScenarioId] = useState<string>('ring');
+  const activeScenario =
+    PREVIEW_SCENARIOS.find((s) => s.id === selectedScenarioId) || PREVIEW_SCENARIOS[0];
+
+  const statusTone =
+    activeScenario.statusKind === 'danger'
+      ? 'text-[#B91C1C] dark:text-red-400'
+      : activeScenario.statusKind === 'warn'
+      ? 'text-amber-700 dark:text-amber-300'
+      : 'text-[#00874E] dark:text-emerald-400';
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] flex flex-col">
+      {/* Public Test Notice */}
+      <div
+        role="note"
+        className="w-full bg-amber-100/90 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-900 px-4 py-1.5 text-center text-xs font-medium text-amber-950 dark:text-amber-100"
+      >
+        Free test version. Please use sample or anonymised data. Don&apos;t upload real customer personal data.
+      </div>
+
+      {/* Strict 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 h-16 bg-[#FAFAFA]/95 dark:bg-[#09090B]/95 backdrop-blur-xs border-b border-neutral-200 dark:border-neutral-800">
+        <div className="max-w-5xl mx-auto h-full px-6 flex items-center justify-between gap-8">
+          <a
+            href="#top"
+            aria-label="RTOIQ Home"
+            className="whitespace-nowrap shrink-0 flex items-center"
+          >
+            <RtoiqLogo variant="full" className="h-6 w-auto" />
+          </a>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-600 dark:text-neutral-400"
+          >
+            <a
+              href="#how-it-works"
+              className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+            >
+              How it works
+            </a>
+            <a
+              href="#checks"
+              className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+            >
+              Checks
+            </a>
+            <a
+              href="#privacy"
+              className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+            >
+              Privacy
+            </a>
+          </nav>
+
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={onEnterWorkspace}
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold bg-[#09090B] text-white hover:bg-neutral-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Open Workspace
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="top" className="flex-1">
+        {/* Hero Split */}
+        <section className="max-w-5xl mx-auto px-6 pt-14 pb-16 lg:pt-20 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            {/* Left Proposition */}
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <span>D2C Order Forensics</span>
+                <span aria-hidden="true">·</span>
+                <span>COD &amp; Return Checks</span>
+                <span aria-hidden="true">·</span>
+                <span>rtoiq.com</span>
+              </div>
+
+              <h1
+                className="font-display font-bold tracking-tight text-[#09090B] dark:text-[#FAFAFA] leading-[1.08]"
+                style={{
+                  fontSize: 'clamp(2.25rem, 4vw, 3.35rem)',
+                  textWrap: 'balance',
+                }}
+              >
+                Spot risky COD orders before dispatch.
+              </h1>
+
+              <p className="text-base text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-lg">
+                Upload an order CSV or explore sample records to catch repeat returners, shared phone rings, and high-RTO pincodes before shipping.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={onEnterWorkspace}
+                  className="group inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 text-sm font-semibold bg-[#00874E] hover:bg-[#006F40] text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Open Workspace</span>
+                  <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('how-it-works')}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 text-sm font-medium border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-800 dark:text-neutral-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  See how it works
+                </button>
+              </div>
+
+              <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                Free open test · No sign-in required to explore · CSV &amp; webhook ready
+              </div>
+            </div>
+
+            {/* Right Interactive Preview (Single Surface, Clean Dividers) */}
+            <div className="lg:col-span-6 flex">
+              <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] p-6 flex flex-col justify-between space-y-5">
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-[#09090B] dark:text-white">
+                      Sample Risk Check
+                    </span>
+                    <span className="text-xs font-mono tabular-nums text-neutral-500 dark:text-neutral-400">
+                      0–100 scale
+                    </span>
+                  </div>
+
+                  {/* Scenario Switcher */}
+                  <div
+                    role="tablist"
+                    aria-label="Sample order risk scenarios"
+                    className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 dark:bg-neutral-900 rounded-lg"
+                  >
+                    {PREVIEW_SCENARIOS.map((sc) => {
+                      const active = sc.id === activeScenario.id;
+                      return (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setSelectedScenarioId(sc.id)}
+                          className={`min-h-[40px] px-2.5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap truncate ${
+                            active
+                              ? 'bg-white dark:bg-[#1A1A1E] text-black dark:text-white shadow-xs'
+                              : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                          }`}
+                        >
+                          {sc.tabLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Order Facts Strip */}
+                  <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-neutral-200 dark:border-neutral-800">
+                    <div>
+                      <dt className="text-xs text-neutral-500 dark:text-neutral-400">Order</dt>
+                      <dd className="text-xs font-mono font-semibold mt-1 tabular-nums">
+                        {activeScenario.orderId}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-neutral-500 dark:text-neutral-400">Payment</dt>
+                      <dd className="text-xs font-mono font-semibold mt-1">
+                        {activeScenario.paymentMode}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-neutral-500 dark:text-neutral-400">Value</dt>
+                      <dd className="text-xs font-mono font-semibold mt-1 tabular-nums">
+                        ₹{activeScenario.orderValueInr.toLocaleString('en-IN')}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-neutral-500 dark:text-neutral-400">Pincode</dt>
+                      <dd className="text-xs font-mono font-semibold mt-1 tabular-nums">
+                        {activeScenario.pincode}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {/* Decision & Score Summary */}
+                  <div className="flex items-center justify-between gap-4">
+                    <div className={`inline-flex items-center gap-2 text-sm font-semibold ${statusTone}`}>
+                      {activeScenario.statusKind === 'danger' && (
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                      )}
+                      {activeScenario.statusKind === 'warn' && (
+                        <Clock className="w-4 h-4 shrink-0" />
+                      )}
+                      {activeScenario.statusKind === 'safe' && (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{activeScenario.decisionLabel}</span>
+                    </div>
+                    <span className={`text-sm font-mono font-bold tabular-nums ${statusTone}`}>
+                      {activeScenario.heuristicScore}/100
+                    </span>
+                  </div>
+
+                  {/* Reasons List */}
+                  <ul className="space-y-2.5 text-sm text-neutral-600 dark:text-neutral-300">
+                    {activeScenario.signals.map((sig) => (
+                      <li key={sig} className="leading-snug">
+                        {sig}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Preview Footer Action */}
+                <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {activeScenario.actionNote}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onEnterWorkspace}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Test with your orders</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Simple 3-Step Workflow */}
+        <section
+          id="how-it-works"
+          className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]"
+        >
+          <div className="max-w-5xl mx-auto px-6 py-16 space-y-10">
+            <div className="max-w-xl space-y-2">
+              <h2 className="text-2xl lg:text-3xl font-bold font-display tracking-tight">
+                From raw CSV to dispatch action in three steps.
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                Built to answer one question fast: which COD orders need confirmation before shipping.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-2">
+              {STEPS.map((item) => (
+                <div
+                  key={item.step}
+                  className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-2"
+                >
+                  <div className="text-xs font-mono font-semibold text-[#00874E] dark:text-emerald-400">
+                    Step {item.step}
+                  </div>
+                  <h3 className="text-base font-semibold text-[#09090B] dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Core Checks (Asymmetric Split, Clean Hairlines) */}
+        <section
+          id="checks"
+          className="border-t border-neutral-200 dark:border-neutral-800 max-w-5xl mx-auto px-6 py-16"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-5 space-y-3">
+              <h2 className="text-2xl lg:text-3xl font-bold font-display tracking-tight">
+                Transparent checks without black-box scores.
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Every score breaks down into plain operational reasons—who returned before, which numbers overlap, and which zones fail delivery.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onEnterWorkspace}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                >
+                  <span>Explore live workspace</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
+              {CAPABILITIES.map((cap) => (
+                <div key={cap.index} className="py-5 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6">
+                  <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-neutral-400 shrink-0 tabular-nums">
+                    {cap.index}
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="text-base font-semibold text-[#09090B] dark:text-white">
+                      {cap.title}
+                    </h3>
+                    <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                      {cap.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Privacy & Simple Closing CTA */}
+        <section
+          id="privacy"
+          className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]"
+        >
+          <div className="max-w-5xl mx-auto px-6 py-16">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="space-y-3 max-w-xl">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#00874E] dark:text-emerald-400">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Privacy &amp; Workspace Controls</span>
+                </div>
+                <h2 className="text-2xl font-bold font-display tracking-tight">
+                  Ready to inspect your orders?
+                </h2>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  Keep customer phones masked on screen, store credentials encrypted when signed in, and export or delete your account anytime.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={onEnterWorkspace}
+                className="group inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 text-sm font-semibold bg-[#00874E] hover:bg-[#006F40] text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start lg:self-auto"
+              >
+                <span>Open Workspace</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="border-t border-neutral-200 dark:border-neutral-800 bg-[#FAFAFA] dark:bg-[#09090B]">
+        <div className="max-w-5xl mx-auto px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <RtoiqLogo variant="full" className="h-4 w-auto" />
+            {LEGAL_ROUTES.map((item) => (
+              <a
+                key={item.path}
+                href={item.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateLegal(item.path);
+                }}
+                className="hover:text-black dark:hover:text-white underline underline-offset-4 whitespace-nowrap"
+              >
+                {item.shortLabel}
+              </a>
+            ))}
+            {onOpenLegal && (
+              <button
+                type="button"
+                onClick={() => onOpenLegal('compliance')}
+                className="hover:text-black dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
+              >
+                Regional Matrix
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 border border-neutral-200 dark:border-neutral-800 rounded-lg hover:bg-white dark:hover:bg-neutral-900 text-neutral-700 dark:text-neutral-300 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          >
+            {theme === 'dark' ? (
+              <>
+                <Sun className="w-3.5 h-3.5" />
+                <span>Light mode</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5" />
+                <span>Dark mode</span>
+              </>
+            )}
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+};

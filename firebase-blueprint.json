@@ -1,0 +1,564 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated D2C seller store configuration and alert thresholds.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the store owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the store owner.",
+          "maxLength": 254,
+          "minLength": 3
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the seller.",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "storeName": {
+          "type": "string",
+          "description": "Name of the D2C storefront.",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "theme": {
+          "type": "string",
+          "description": "Preferred UI theme mode.",
+          "enum": ["light", "dark"],
+          "maxLength": 10
+        },
+        "pushEnabled": {
+          "type": "boolean",
+          "description": "Whether browser and in-app push risk notifications are enabled."
+        },
+        "highRiskThreshold": {
+          "type": "number",
+          "description": "Custom score threshold for flagging high-risk customers (25 to 90)."
+        },
+        "rtoAlertThreshold": {
+          "type": "number",
+          "description": "RTO percentage threshold for pincode alerts (5 to 80)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "storeName",
+        "theme",
+        "pushEnabled",
+        "highRiskThreshold",
+        "rtoAlertThreshold",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Normalised D2C order record synced for return, refund, and RTO risk analysis.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the seller who owns this order record.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Merchant order identifier (e.g. ORD0001).",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "ISO date string (YYYY-MM-DD) of the order.",
+          "maxLength": 32,
+          "minLength": 1
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Merchant customer identifier (e.g. C001).",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "phone": {
+          "type": "string",
+          "description": "Digits-only customer phone identifier for shared-account cluster detection.",
+          "maxLength": 24,
+          "minLength": 0
+        },
+        "address": {
+          "type": "string",
+          "description": "Normalised lowercase shipping address for shared-address cluster detection.",
+          "maxLength": 200,
+          "minLength": 0
+        },
+        "pincode": {
+          "type": "string",
+          "description": "Postal / pincode for RTO regional analysis.",
+          "maxLength": 20,
+          "minLength": 1
+        },
+        "paymentMode": {
+          "type": "string",
+          "description": "Normalized payment mode (PREPAID, COD, UPI, CARD).",
+          "maxLength": 32,
+          "minLength": 1
+        },
+        "orderValue": {
+          "type": "number",
+          "description": "Order value in INR."
+        },
+        "orderStatus": {
+          "type": "string",
+          "description": "Order fulfillment status (Delivered, Returned, RTO).",
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "returnFlag": {
+          "type": "boolean",
+          "description": "Whether the order resulted in a customer return."
+        },
+        "refundFlag": {
+          "type": "boolean",
+          "description": "Whether a refund was issued for the order."
+        },
+        "returnReason": {
+          "type": "string",
+          "description": "Reported reason for return or Not specified.",
+          "maxLength": 120,
+          "minLength": 0
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the record was synced."
+        }
+      },
+      "required": [
+        "ownerId",
+        "orderId",
+        "orderDate",
+        "customerId",
+        "phone",
+        "address",
+        "pincode",
+        "paymentMode",
+        "orderValue",
+        "orderStatus",
+        "returnFlag",
+        "refundFlag",
+        "returnReason",
+        "createdAt"
+      ]
+    },
+    "CustomerReview": {
+      "title": "CustomerReview",
+      "description": "Human review decision and audit notes recorded by a seller for a customer risk profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the seller who owns this review.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Customer ID being reviewed.",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "decision": {
+          "type": "string",
+          "description": "Human review status disposition.",
+          "enum": ["approved", "watchlist", "cod_restricted", "manual_verification"],
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "description": "Contextual review notes explaining the decision.",
+          "maxLength": 500,
+          "minLength": 0
+        },
+        "riskScoreAtReview": {
+          "type": "number",
+          "description": "Customer risk score (0-100) at the time of human review."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the review was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "customerId",
+        "decision",
+        "notes",
+        "riskScoreAtReview",
+        "updatedAt"
+      ]
+    },
+    "RiskNotification": {
+      "title": "RiskNotification",
+      "description": "Real-time risk alert notification for high-risk orders, RTO spikes, and workspace events.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the seller receiving the alert.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short notification headline.",
+          "maxLength": 120,
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "description": "Detailed risk alert message.",
+          "maxLength": 400,
+          "minLength": 1
+        },
+        "severity": {
+          "type": "string",
+          "description": "Alert severity level.",
+          "enum": ["high", "medium", "low", "info"],
+          "maxLength": 16
+        },
+        "category": {
+          "type": "string",
+          "description": "Alert domain category.",
+          "enum": ["risk_spike", "rto_surge", "identity_cluster", "system"],
+          "maxLength": 32
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the seller has acknowledged the notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the alert was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "message",
+        "severity",
+        "category",
+        "read",
+        "createdAt"
+      ]
+    },
+    "ImportAudit": {
+      "title": "ImportAudit",
+      "description": "Immutable CSV ingestion audit summary synced per store owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the seller who imported the file.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "importId": {
+          "type": "string",
+          "description": "Deterministic import fingerprint ID.",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original CSV file name.",
+          "maxLength": 160,
+          "minLength": 1
+        },
+        "storeName": {
+          "type": "string",
+          "description": "Store name at import time.",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "importedAt": {
+          "type": "string",
+          "description": "ISO timestamp string of import execution.",
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "rowsRead": {
+          "type": "number",
+          "description": "Total rows read from source CSV."
+        },
+        "rowsAccepted": {
+          "type": "number",
+          "description": "Total valid unique rows accepted."
+        },
+        "rowsQuarantined": {
+          "type": "number",
+          "description": "Total invalid rows quarantined."
+        },
+        "duplicatesRemoved": {
+          "type": "number",
+          "description": "Duplicate rows deduplicated."
+        },
+        "conflictingDuplicates": {
+          "type": "number",
+          "description": "Order IDs with conflicting duplicate values."
+        },
+        "repairedValueCount": {
+          "type": "number",
+          "description": "Count of auto-repaired currency/value cells."
+        },
+        "qualityScore": {
+          "type": "number",
+          "description": "Data quality score (0 to 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the audit entry was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "importId",
+        "fileName",
+        "storeName",
+        "importedAt",
+        "rowsRead",
+        "rowsAccepted",
+        "rowsQuarantined",
+        "duplicatesRemoved",
+        "conflictingDuplicates",
+        "repairedValueCount",
+        "qualityScore",
+        "createdAt"
+      ]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Authorized workspace team member with RBAC role and alert email opt-in.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Unique member identifier within the workspace.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the invited or active team member.",
+          "maxLength": 254,
+          "minLength": 3
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the team member.",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "description": "Workspace RBAC role.",
+          "enum": ["admin", "analyst", "viewer"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "description": "Membership lifecycle status.",
+          "enum": ["invited", "active", "revoked"],
+          "maxLength": 16
+        },
+        "emailAlertsOptIn": {
+          "type": "boolean",
+          "description": "Whether this member receives alert emails."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the member was added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the member record was updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "memberId",
+        "email",
+        "displayName",
+        "role",
+        "status",
+        "emailAlertsOptIn",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlertMailConfig": {
+      "title": "AlertMailConfig",
+      "description": "Workspace email alert routing preferences and recipient list.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "emailAlertsEnabled": {
+          "type": "boolean",
+          "description": "Whether automated risk and RTO surge alerts send emails."
+        },
+        "minSeverity": {
+          "type": "string",
+          "description": "Minimum severity required for automatic email dispatch.",
+          "enum": ["high", "medium", "all"],
+          "maxLength": 16
+        },
+        "recipients": {
+          "type": "array",
+          "description": "List of up to 20 recipient email addresses."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the alert mail config was updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "emailAlertsEnabled",
+        "minSeverity",
+        "recipients",
+        "updatedAt"
+      ]
+    },
+    "PlaybookConfig": {
+      "title": "PlaybookConfig",
+      "description": "Automated pre-dispatch COD verification, identity ring hold, and high-RTO zone guardrail configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "autoVerifyHighCod": {
+          "type": "boolean",
+          "description": "Flag high-value COD orders from risky or first-time buyers for WhatsApp confirmation."
+        },
+        "highCodVerifyAmount": {
+          "type": "number",
+          "description": "COD order value threshold triggering verification."
+        },
+        "autoHoldIdentityRings": {
+          "type": "boolean",
+          "description": "Recommend Prepaid-Only for buyers linked to shared phone or address rings."
+        },
+        "autoBlockHighRtoZones": {
+          "type": "boolean",
+          "description": "Restrict COD on zones exceeding the RTO alert limit with at least 30 orders."
+        },
+        "autoEmailOnRtoSurge": {
+          "type": "boolean",
+          "description": "Automatically notify recipients when a zone RTO surge triggers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the playbook config was updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "autoVerifyHighCod",
+        "highCodVerifyAmount",
+        "autoHoldIdentityRings",
+        "autoBlockHighRtoZones",
+        "autoEmailOnRtoSurge",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Isolated per-seller store configuration and alert settings."
+    },
+    "/orders/{orderId}": {
+      "schema": "OrderRecord",
+      "description": "Tenant-isolated D2C order records synced by authenticated sellers."
+    },
+    "/reviews/{reviewId}": {
+      "schema": "CustomerReview",
+      "description": "Tenant-isolated human review decisions on flagged customer risk profiles."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "RiskNotification",
+      "description": "Tenant-isolated real-time push and in-app risk notifications."
+    },
+    "/imports/{importId}": {
+      "schema": "ImportAudit",
+      "description": "Tenant-isolated immutable CSV import quality audit summaries."
+    },
+    "/team_members/{memberId}": {
+      "schema": "TeamMember",
+      "description": "Workspace team members, RBAC roles, and alert email subscriptions."
+    },
+    "/mail_configs/{configId}": {
+      "schema": "AlertMailConfig",
+      "description": "Workspace email alert configuration and recipient list."
+    },
+    "/playbook_configs/{configId}": {
+      "schema": "PlaybookConfig",
+      "description": "Workspace automated risk rules and pre-dispatch COD guardrails."
+    }
+  }
+}
