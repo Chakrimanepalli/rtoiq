@@ -99,6 +99,7 @@ finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
 
 if ($dbUrl -notmatch '^postgres(ql)?://') { Stop-Script 'That does not look like a Postgres URL (it should start with postgresql://).' }
 if ($dbUrl -match '\[YOUR-PASSWORD\]') { Stop-Script 'Replace [YOUR-PASSWORD] with your real database password first.' }
+if ($dbUrl -match '[\[\]\s]') { Stop-Script 'The URL contains [ ] brackets or spaces. Remove the square brackets around your password (they are not part of it) and paste again.' }
 if ($dbUrl -notmatch ':6543/') { Write-Host '    Note: not port 6543. The Transaction pooler (6543) works best on Vercel.' -ForegroundColor Yellow }
 
 Set-VercelVar 'DATABASE_URL' $dbUrl (Test-Has 'DATABASE_URL')
