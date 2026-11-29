@@ -18,6 +18,7 @@ import {
 } from './invoicePdf.ts';
 import type { CreateGstInvoiceInput, SaasDataStore } from './storeMemory.ts';
 import { logStructured } from './logger.ts';
+import { buildPgPoolConfig } from './pgPoolConfig.ts';
 import type {
   AccountExportBundle,
   AuditLogRecord,
@@ -144,14 +145,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
   private pool: Pool;
 
   constructor(databaseUrl: string, sslEnabled: boolean) {
-    this.pool = new Pool({
-      connectionString: databaseUrl,
-      ssl: sslEnabled ? { rejectUnauthorized: false } : undefined,
-      max: 15,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 8_000,
-      statement_timeout: 15_000,
-    });
+    this.pool = new Pool(buildPgPoolConfig(databaseUrl, sslEnabled));
     this.pool.on('error', (err) => {
       logStructured('warn', 'pg.pool_error', {
         error: err.message,
@@ -169,6 +163,9 @@ export class PostgresSaasDataStore implements SaasDataStore {
     fn: (client: PoolClient) => Promise<T>
   ): Promise<T> {
     const client = await this.pool.connect();
+    // If ROLLBACK itself fails the connection is in an unknown state:
+    // destroy it instead of handing it back to the pool.
+    let brokenConnection = false;
     try {
       await client.query('BEGIN');
       if (tenantId) {
@@ -181,10 +178,12 @@ export class PostgresSaasDataStore implements SaasDataStore {
       await client.query('COMMIT');
       return result;
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
+      await client.query('ROLLBACK').catch(() => {
+        brokenConnection = true;
+      });
       throw err;
     } finally {
-      client.release();
+      client.release(brokenConnection);
     }
   }
 
@@ -1394,6 +1393,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     nowIsoInput = new Date().toISOString()
   ): Promise<StoredWebhookEvent[]> {
     const client = await this.pool.connect();
+    let brokenConnection = false;
     try {
       await client.query('BEGIN');
       const { rows } = await client.query(
@@ -1419,10 +1419,12 @@ export class PostgresSaasDataStore implements SaasDataStore {
       await client.query('COMMIT');
       return rows.map((r) => this.mapWebhookEventRow(r as Record<string, unknown>));
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
+      await client.query('ROLLBACK').catch(() => {
+        brokenConnection = true;
+      });
       throw err;
     } finally {
-      client.release();
+      client.release(brokenConnection);
     }
   }
 
