@@ -55,14 +55,29 @@ if (-not (Test-Path 'package.json')) {
 
 Write-Host ""
 Write-Host "    Currently linked Vercel project: $(Get-LinkedProjectName)" -ForegroundColor Yellow
-$target = (Read-Host '    Type the Vercel project name of your live site (example: rtoi)').Trim()
+$target = (Read-Host '    Vercel project name of your live site [press Enter for rtoi]').Trim()
+if (-not $target) { $target = 'rtoi' }
 if ($target -notmatch '^[a-z0-9][a-z0-9._-]*$') { Stop-Script "'$target' is not a valid Vercel project name." }
 
 if ((Get-LinkedProjectName) -ne $target) {
     Write-Step "Linking this folder to '$target'"
     if (Test-Path '.vercel') { Remove-Item -Recurse -Force '.vercel' }
-    cmd /c "npx --yes vercel link --yes --project $target"
-    if ($LASTEXITCODE -ne 0) { Stop-Script "Could not link to '$target'. Check the name on vercel.com." }
+    # 'vercel link' may write .env.local; keep the user's own copy safe.
+    $envBackup = $null
+    if (Test-Path '.env.local') {
+        $envBackup = [System.IO.Path]::GetTempFileName()
+        Copy-Item -LiteralPath '.env.local' -Destination $envBackup -Force
+    }
+    try {
+        cmd /c "npx --yes vercel link --yes --project $target"
+        $linkCode = $LASTEXITCODE
+    } finally {
+        if ($envBackup) {
+            Copy-Item -LiteralPath $envBackup -Destination '.env.local' -Force
+            Remove-Item -LiteralPath $envBackup -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if ($linkCode -ne 0) { Stop-Script "Could not link to '$target'. Check the name on vercel.com." }
 }
 $linked = Get-LinkedProjectName
 if ($linked -ne $target) { Stop-Script "Folder is linked to '$linked', expected '$target'." }
