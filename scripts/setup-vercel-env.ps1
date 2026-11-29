@@ -31,14 +31,15 @@ function Get-LinkedProjectName {
 }
 
 function Set-VercelVar([string]$name, [string]$value, [bool]$replace) {
-    if ($replace) {
-        cmd /c "npx --yes vercel env rm $name production --yes >nul 2>&1"
-    }
-    # Write the value to a temp file WITHOUT a trailing newline, feed it to Vercel, then delete it.
+    # Write the value to a temp file WITHOUT a trailing newline, feed it to Vercel on stdin
+    # (so it never appears in the command line or process list), then delete it.
+    # --force overwrites an existing value; --yes/--environment avoid interactive prompts.
+    $flags = "--environment production --sensitive --yes"
+    if ($replace) { $flags += " --force" }
     $tmp = [System.IO.Path]::GetTempFileName()
     try {
         [System.IO.File]::WriteAllText($tmp, $value, (New-Object System.Text.UTF8Encoding($false)))
-        cmd /c "npx --yes vercel env add $name production < `"$tmp`""
+        cmd /c "npx --yes vercel env add $name $flags < `"$tmp`""
         $code = $LASTEXITCODE
     } finally {
         Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
@@ -52,23 +53,23 @@ if (-not (Test-Path 'package.json')) {
     Stop-Script 'Run this from the project folder (the one that contains package.json).'
 }
 
-$linked = Get-LinkedProjectName
-while ($true) {
-    if ($linked) {
-        Write-Host ""
-        Write-Host "    This folder is linked to the Vercel project: $linked" -ForegroundColor Yellow
-        $ok = Read-Host '    Is that the project for your live site (rtoiq.vercel.app)? (y/n)'
-        if ($ok -match '^[Yy]') { break }
-        Remove-Item -Recurse -Force '.vercel'
-    }
-    Write-Step 'Linking this folder: answer "Link to existing project", then pick your live project (rtoiq)'
-    cmd /c "npx --yes vercel link"
-    if ($LASTEXITCODE -ne 0) { Stop-Script 'vercel link failed' }
-    $linked = Get-LinkedProjectName
+Write-Host ""
+Write-Host "    Currently linked Vercel project: $(Get-LinkedProjectName)" -ForegroundColor Yellow
+$target = (Read-Host '    Type the Vercel project name of your live site (example: rtoi)').Trim()
+if ($target -notmatch '^[a-z0-9][a-z0-9._-]*$') { Stop-Script "'$target' is not a valid Vercel project name." }
+
+if ((Get-LinkedProjectName) -ne $target) {
+    Write-Step "Linking this folder to '$target'"
+    if (Test-Path '.vercel') { Remove-Item -Recurse -Force '.vercel' }
+    cmd /c "npx --yes vercel link --yes --project $target"
+    if ($LASTEXITCODE -ne 0) { Stop-Script "Could not link to '$target'. Check the name on vercel.com." }
 }
+$linked = Get-LinkedProjectName
+if ($linked -ne $target) { Stop-Script "Folder is linked to '$linked', expected '$target'." }
+Write-Host "    linked to $linked" -ForegroundColor Green
 
 Write-Step "Reading which settings already exist in '$linked' (names only)"
-$existing = cmd /c "npx --yes vercel env ls production 2>&1" | Out-String
+$existing = cmd /c "npx --yes vercel env ls --environment production 2>&1" | Out-String
 if ($LASTEXITCODE -ne 0) { Stop-Script "Could not read Vercel settings:`n$existing" }
 function Test-Has([string]$name) { return $existing -match "(?m)^\s*$name\s" }
 
@@ -109,5 +110,12 @@ if (Test-Has 'ENCRYPTION_KEY') {
 Write-Step "Redeploying '$linked' to production so the new settings take effect"
 cmd /c "npx --yes vercel --prod"
 if ($LASTEXITCODE -ne 0) { Stop-Script 'Deploy failed - paste the output to Claude.' }
+
+Write-Step "Settings now saved in '$linked' (names only)"
+$after = cmd /c "npx --yes vercel env ls --environment production 2>&1" | Out-String
+foreach ($n in 'DATABASE_URL', 'DATABASE_SSL', 'CRON_SECRET', 'ENCRYPTION_KEY') {
+    if ($after -match "(?m)^\s*$n\s") { Write-Host "    OK      $n" -ForegroundColor Green }
+    else { Write-Host "    MISSING $n" -ForegroundColor Red }
+}
 
 Write-Host "`nDone. Open your site, sign in again, and the database message should be gone." -ForegroundColor Green
