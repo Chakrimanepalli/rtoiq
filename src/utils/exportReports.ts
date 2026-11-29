@@ -1,5 +1,5 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+// jsPDF + autotable (~130 KB gzipped) are loaded on demand inside
+// downloadRiskSummaryPdf so they are not part of the initial page load.
 import Papa from 'papaparse';
 import {
   CustomerRiskProfile,
@@ -363,13 +363,17 @@ export function buildRiskSummaryPdfTableSpec(
   };
 }
 
-export function downloadRiskSummaryPdf(
+export async function downloadRiskSummaryPdf(
   summary: RiskAnalysisSummary,
   customers: CustomerRiskProfile[],
   storeName = 'D2C Storefront',
   currencyCode: CurrencyCode = 'INR',
   convertFromBase = true
-) {
+): Promise<void> {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const cfg = getCurrencyConfig(currencyCode);
   const spec = buildRiskSummaryPdfTableSpec(customers, currencyCode, convertFromBase);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });

@@ -6781,15 +6781,18 @@ export default function App() {
                 Customers CSV
               </button>
               <button
-                onClick={() =>
+                onClick={() => {
                   downloadRiskSummaryPdf(
                     analysis.summary,
                     analysis.customers,
                     profile.storeName,
                     currencyCode,
                     convertSampleRates
-                  )
-                }
+                  ).catch((err) => {
+                    console.error('PDF export failed:', err);
+                    alert('Could not create the PDF. Please check your connection and try again.');
+                  });
+                }}
                 className="hover:text-black dark:hover:text-white underline underline-offset-4 cursor-pointer"
               >
                 Summary PDF

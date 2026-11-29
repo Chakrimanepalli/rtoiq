@@ -41,7 +41,6 @@ export default defineConfig(() => {
           codeSplitting: {
             groups: [
               { name: 'vendor-firebase', test: /node_modules[\/](@firebase|firebase)[\/]/, priority: 30 },
-              { name: 'vendor-pdf', test: /node_modules[\/](jspdf|jspdf-autotable)[\/]/, priority: 25 },
               { name: 'vendor-charts', test: /node_modules[\/](d3|d3-[^\/]+|internmap|delaunator|robust-predicates)[\/]/, priority: 20 },
               { name: 'vendor-react', test: /node_modules[\/](react|react-dom|scheduler|motion|framer-motion|motion-dom|motion-utils|lucide-react)[\/]/, priority: 15 },
             ],
