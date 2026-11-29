@@ -2,19 +2,6 @@
   "framework": null,
   "buildCommand": "npm run build",
   "installCommand": "npm install",
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.rtoiq.com"
-        }
-      ],
-      "destination": "https://rtoiq.com/:path*",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     {
       "source": "/.well-known/security.txt",
