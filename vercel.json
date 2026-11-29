@@ -14,7 +14,7 @@
     },
     {
       "source": "/((?!api/|\\.well-known/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "headers": [
