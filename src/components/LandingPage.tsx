@@ -497,6 +497,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </details>
               ))}
             </div>
+            <nav aria-label="RTO guides" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <a href="/reduce-rto" className="font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4">
+                How to reduce RTO on COD orders
+              </a>
+              <a href="/what-is-rto" className="font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4">
+                What is RTO in e-commerce?
+              </a>
+              <a href="/shopify-rto" className="font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4">
+                Shopify RTO guide
+              </a>
+              <a href="/woocommerce-rto" className="font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4">
+                WooCommerce RTO guide
+              </a>
+              <a href="/guides" className="font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4">
+                All RTO guides →
+              </a>
+            </nav>
           </div>
           <script
             type="application/ld+json"
@@ -556,6 +573,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {item.shortLabel}
               </a>
             ))}
+            <a
+              href="/guides"
+              className="hover:text-black dark:hover:text-white underline underline-offset-4 whitespace-nowrap"
+            >
+              RTO Guides
+            </a>
             {onOpenLegal && (
               <button
                 type="button"

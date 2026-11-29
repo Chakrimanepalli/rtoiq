@@ -2,6 +2,7 @@
   "framework": null,
   "buildCommand": "npm run build",
   "installCommand": "npm install",
+  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/.well-known/security.txt",
