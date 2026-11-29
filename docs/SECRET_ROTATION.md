@@ -12,7 +12,7 @@ A legacy Firebase Web API key was previously stored in `firebase-applet-config.j
 2. Locate the old browser key (`AIza...`) from commit history and **do not delete it immediately** until the replacement is deployed if live traffic exists (or delete it immediately before launch).
 3. Click **Create Credentials -> API Key**.
 4. **Application restrictions**: Select **Websites (HTTP referrers)** and allow ONLY:
-   - `https://rtoiq.com/*`
+   - `https://www.rtoiq.com/*`
    - `https://www.rtoiq.com/*`
    - Your staging origin (if applicable)
    - `http://localhost:3000/*` (staging/dev project key only — never add localhost to your production key)

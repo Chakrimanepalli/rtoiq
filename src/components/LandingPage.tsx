@@ -11,6 +11,7 @@ import {
 import { RtoiqLogo } from './RtoiqLogo';
 import { LEGAL_ROUTES, type LegalRouteSlug } from '../legal/constants';
 import type { LegalTab } from './LegalComplianceModal';
+import { buildFaqJsonLd, LANDING_FAQ } from '../seo/faq';
 
 interface LandingPageProps {
   theme: 'light' | 'dark';
@@ -224,11 +225,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Left Proposition */}
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
               <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                <span>D2C Order Forensics</span>
+                <span>RTO Reduction Software</span>
                 <span aria-hidden="true">·</span>
                 <span>COD &amp; Return Checks</span>
                 <span aria-hidden="true">·</span>
-                <span>rtoiq.com</span>
+                <span>For Indian D2C &amp; Shopify Stores</span>
               </div>
 
               <h1
@@ -238,11 +239,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   textWrap: 'balance',
                 }}
               >
-                Spot risky COD orders before dispatch.
+                Reduce RTO. Spot risky COD orders before dispatch.
               </h1>
 
               <p className="text-base text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-lg">
-                Upload an order CSV or explore sample records to catch repeat returners, shared phone rings, and high-RTO pincodes before shipping.
+                Cut Return to Origin (RTO) losses on cash-on-delivery orders. Upload an order CSV or explore sample records to catch repeat returners, shared phone rings, and high-RTO pincodes before shipping.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -463,6 +464,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ))}
             </div>
           </div>
+        </section>
+
+        {/* FAQ (also emitted as FAQPage structured data from the same source) */}
+        <section
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="border-t border-neutral-200 dark:border-neutral-800"
+        >
+          <div className="max-w-5xl mx-auto px-6 py-16 lg:py-20">
+            <h2
+              id="faq-heading"
+              className="text-2xl lg:text-3xl font-bold font-display tracking-tight mb-8"
+            >
+              RTO &amp; COD questions, answered
+            </h2>
+            <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
+              {LANDING_FAQ.map((item) => (
+                <details key={item.question} className="group py-4">
+                  <summary className="cursor-pointer list-none flex items-center justify-between gap-4 text-base font-semibold text-[#09090B] dark:text-white">
+                    <h3 className="text-base font-semibold">{item.question}</h3>
+                    <span
+                      aria-hidden="true"
+                      className="text-neutral-400 transition-transform group-open:rotate-45 text-xl leading-none"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-3xl">
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+          <script
+            type="application/ld+json"
+            // Safe: built from static, escaped data in src/seo/faq.ts.
+            dangerouslySetInnerHTML={{ __html: buildFaqJsonLd() }}
+          />
         </section>
 
         {/* Privacy & Simple Closing CTA */}

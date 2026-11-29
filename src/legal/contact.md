@@ -2,7 +2,7 @@
 # Contact, Privacy & Security Escalation
 
 **Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://rtoiq.com`)
+**Product:** RTOIQ (`https://www.rtoiq.com`)
 **Operator:** Independent Product Operator of RTOIQ (free public test release)
 **Legal Review Status:** Public-test draft pending qualified legal counsel review.
 

@@ -2,7 +2,7 @@
 # Workspace Access & Closure Policy
 
 **Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://rtoiq.com`)
+**Product:** RTOIQ (`https://www.rtoiq.com`)
 **Legal Review Status:** Public-test draft pending qualified legal counsel review.
 
 ## 1. Free Public Test Access (No Payments)

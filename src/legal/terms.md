@@ -2,7 +2,7 @@
 # Terms of Service
 
 **Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://rtoiq.com`)
+**Product:** RTOIQ (`https://www.rtoiq.com`)
 **Service Operator:** Independent Product Operator of RTOIQ (`support@rtoiq.com` / `privacy@rtoiq.com`, pending corporate entity formalization prior to any commercial launch)
 **Legal Review Status:** Public-test draft pending qualified legal counsel review.
 

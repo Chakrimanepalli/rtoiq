@@ -1,37 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://rtoiq.com/</loc>
+    <loc>https://www.rtoiq.com/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://rtoiq.com/privacy</loc>
+    <loc>https://www.rtoiq.com/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://rtoiq.com/terms</loc>
+    <loc>https://www.rtoiq.com/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://rtoiq.com/refund-policy</loc>
+    <loc>https://www.rtoiq.com/refund-policy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://rtoiq.com/security</loc>
+    <loc>https://www.rtoiq.com/security</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://rtoiq.com/dpa</loc>
+    <loc>https://www.rtoiq.com/dpa</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://rtoiq.com/contact</loc>
+    <loc>https://www.rtoiq.com/contact</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

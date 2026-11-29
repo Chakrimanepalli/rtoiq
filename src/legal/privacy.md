@@ -2,7 +2,7 @@
 # Privacy Policy & Data Protection Notice
 
 **Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://rtoiq.com`)
+**Product:** RTOIQ (`https://www.rtoiq.com`)
 **Service Operator:** Independent Product Operator of RTOIQ (`privacy@rtoiq.com`, pending formal corporate entity registration before commercial rollout)
 **Legal Review Status:** Public-test draft pending qualified legal counsel review.
 

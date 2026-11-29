@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://rtoiq.com/sitemap.xml
+Sitemap: https://www.rtoiq.com/sitemap.xml

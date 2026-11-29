@@ -2,7 +2,7 @@
 # Security Architecture & Vulnerability Disclosure Policy
 
 **Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://rtoiq.com`)
+**Product:** RTOIQ (`https://www.rtoiq.com`)
 **Security Contact:** `security@rtoiq.com`
 **Legal Review Status:** Public-test draft pending qualified legal counsel review.
 
@@ -23,7 +23,7 @@ RTOIQ implements technical controls designed to isolate workspaces and protect c
 We welcome responsible, good-faith security reports. Machine-readable details are published at `/.well-known/security.txt`.
 
 - **How to Report:** Email **`security@rtoiq.com`** with clear reproduction steps and affected endpoint. Please allow reasonable time to remediate before public disclosure.
-- **In-Scope Targets:** `https://rtoiq.com`, `/api/*`, and webhook verification endpoints.
+- **In-Scope Targets:** `https://www.rtoiq.com`, `/api/*`, and webhook verification endpoints.
 - **Rules of Engagement:**
   - Test only accounts, API keys, and workspaces you created. Never access, modify, or exfiltrate another tenant's data.
   - Do not run automated denial-of-service scans, credential stuffing, or social engineering against users or infrastructure.

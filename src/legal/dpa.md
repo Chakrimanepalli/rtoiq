@@ -2,7 +2,7 @@
 # Data Processing Addendum (DPDP Act 2023 & GDPR)
 
 **Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://rtoiq.com`)
+**Product:** RTOIQ (`https://www.rtoiq.com`)
 **Processor / Operator:** Independent Product Operator of RTOIQ (`privacy@rtoiq.com`)
 **Legal Review Status:** Public-test draft pending qualified legal counsel review.
 

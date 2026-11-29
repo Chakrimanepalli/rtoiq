@@ -13,8 +13,8 @@ Configure all of the following in **Vercel Project Settings -> Environment Varia
 - `APP_ENV=production`
 - `NODE_ENV=production`
 - `RTOIQ_OPEN_ACCESS=true` *(must be explicitly `"true"` or `"false"` in production; no silent default)*
-- `PUBLIC_APP_URL=https://rtoiq.com` *(must be `https://`)*
-- `CORS_ALLOWED_ORIGINS=https://rtoiq.com,https://www.rtoiq.com`
+- `PUBLIC_APP_URL=https://www.rtoiq.com` *(must be `https://`)*
+- `CORS_ALLOWED_ORIGINS=https://www.rtoiq.com,https://www.rtoiq.com`
 - `DATABASE_URL=postgres://...` *(mandatory even in open-access mode; in-memory fallback is disabled in production)*
 - `DATABASE_SSL=true`
 - `ENCRYPTION_KEY=<64-hex-or-base64-32-byte-secret>` *(mandatory; generate with `openssl rand -hex 32`)*
@@ -52,11 +52,11 @@ Configure all of the following in **Vercel Project Settings -> Environment Varia
 
 ## 3. Domain & Webhook Setup for `rtoiq.com`
 
-1. Attach `rtoiq.com` and `www.rtoiq.com` in Vercel (redirecting `www` -> `https://rtoiq.com`).
+1. Attach `rtoiq.com` and `www.rtoiq.com` in Vercel (redirecting `www` -> `https://www.rtoiq.com`).
 2. Add `rtoiq.com` and `www.rtoiq.com` in **Firebase Console -> Authentication -> Settings -> Authorized Domains**.
 3. Copy tenant-scoped webhook endpoints from **Storefront Connections** inside the app:
-   - Shopify Orders: `https://rtoiq.com/api/webhooks/t/<orgSlug>/shopify/orders`
-   - WooCommerce Orders: `https://rtoiq.com/api/webhooks/t/<orgSlug>/woocommerce/orders`
-   - Shiprocket NDR: `https://rtoiq.com/api/webhooks/t/<orgSlug>/shiprocket/ndr`
-   - Delhivery NDR: `https://rtoiq.com/api/webhooks/t/<orgSlug>/delhivery/ndr`
-   - Pre-Dispatch Checkout COD Risk API: `POST https://rtoiq.com/api/risk/check`
+   - Shopify Orders: `https://www.rtoiq.com/api/webhooks/t/<orgSlug>/shopify/orders`
+   - WooCommerce Orders: `https://www.rtoiq.com/api/webhooks/t/<orgSlug>/woocommerce/orders`
+   - Shiprocket NDR: `https://www.rtoiq.com/api/webhooks/t/<orgSlug>/shiprocket/ndr`
+   - Delhivery NDR: `https://www.rtoiq.com/api/webhooks/t/<orgSlug>/delhivery/ndr`
+   - Pre-Dispatch Checkout COD Risk API: `POST https://www.rtoiq.com/api/risk/check`

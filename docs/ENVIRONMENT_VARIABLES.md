@@ -9,8 +9,8 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `NODE_ENV` | Yes | Set to `production` in deployed builds. |
 | `PORT` | No | Listening port (defaults to `3000`). |
 | `RTOIQ_OPEN_ACCESS` | Yes | Must be explicitly `true` (free open-access mode) or `false` (commercial billing mode). Startup fails closed if missing or invalid in production. |
-| `PUBLIC_APP_URL` | Yes | Canonical HTTPS origin (`https://rtoiq.com`). |
-| `CORS_ALLOWED_ORIGINS` | Yes | Comma-separated origin allowlist (`https://rtoiq.com,https://www.rtoiq.com`). |
+| `PUBLIC_APP_URL` | Yes | Canonical HTTPS origin (`https://www.rtoiq.com`). |
+| `CORS_ALLOWED_ORIGINS` | Yes | Comma-separated origin allowlist (`https://www.rtoiq.com,https://www.rtoiq.com`). |
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://...`). Mandatory in production even in open-access mode; in-memory store is disabled in production. |
 | `DATABASE_SSL` | No | Defaults to `true` (`rejectUnauthorized: false` for managed pools; set `false` only for private VPC). |
 | `ENCRYPTION_KEY` | Yes | 64-char hex or base64 32-byte key (`openssl rand -hex 32`) for AES-256-GCM secrets & backups. Ephemeral fallback keys are disabled in production. |

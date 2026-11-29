@@ -32,7 +32,7 @@ Verify that tables (`users`, `tenants`, `tenant_members`, `workspaces`, `subscri
 ## 4. Razorpay Subscriptions Setup
 1. Generate live `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from Razorpay Dashboard -> Account & Settings -> API Keys.
 2. Create subscription plans in Razorpay and configure `RAZORPAY_PLAN_PRO_MONTHLY`, `RAZORPAY_PLAN_PRO_ANNUAL`, `RAZORPAY_PLAN_BUSINESS_MONTHLY`, `RAZORPAY_PLAN_BUSINESS_ANNUAL`, etc.
-3. Create a Webhook in Razorpay pointing to `https://rtoiq.com/api/billing/webhook` and set `RAZORPAY_WEBHOOK_SECRET`.
+3. Create a Webhook in Razorpay pointing to `https://www.rtoiq.com/api/billing/webhook` and set `RAZORPAY_WEBHOOK_SECRET`.
 
 ## 5. Build & Start Production Container
 
@@ -68,9 +68,9 @@ APP_ENV=production NODE_ENV=production npm start
 > - **Fail-Closed Startup:** When `APP_ENV=production` or `NODE_ENV=production`, startup validation aborts immediately if required database, encryption, Firebase, Razorpay, GST seller, or CORS configuration is missing.
 
 ## 6. Post-Deploy Smoke Checks
-1. `GET https://rtoiq.com/api/health` -> verify process liveness (`200 OK`, no secrets).
-2. `GET https://rtoiq.com/api/ready` -> verify real database connectivity and migration readiness.
-3. `GET https://rtoiq.com/.well-known/security.txt` -> verify RFC 9116 vulnerability contact metadata.
-4. Verify CSP, HSTS, and `X-Frame-Options: DENY` headers are present on `GET https://rtoiq.com`.
+1. `GET https://www.rtoiq.com/api/health` -> verify process liveness (`200 OK`, no secrets).
+2. `GET https://www.rtoiq.com/api/ready` -> verify real database connectivity and migration readiness.
+3. `GET https://www.rtoiq.com/.well-known/security.txt` -> verify RFC 9116 vulnerability contact metadata.
+4. Verify CSP, HSTS, and `X-Frame-Options: DENY` headers are present on `GET https://www.rtoiq.com`.
 5. Sign in with a verified email account, confirm `POST /api/auth/session` resolves organization + workspace + `FREE` plan, and test a Razorpay subscription/webhook cycle in staging first.
 
