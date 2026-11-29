@@ -392,6 +392,8 @@ export default function App() {
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>('');
   const activeTenantIdRef = useRef<string>('');
   const activeWorkspaceIdRef = useRef<string>('');
+  // Set from /api/auth/session. False until known, so we never fire a backup the plan would reject.
+  const serverBackupsEnabledRef = useRef<boolean>(false);
   const [userTenants, setUserTenants] = useState<
     Array<{ id: string; name: string; slug: string; role: string; requireMfa?: boolean }>
   >([]);
@@ -930,6 +932,7 @@ export default function App() {
         workspaces?: Array<{ id: string; tenantId: string; name: string; slug: string; currencyCode: string }>;
         tenants?: Array<{ id: string; name: string; slug: string; role: string; requireMfa?: boolean }>;
         entitlements?: { planId?: string };
+        serverBackupsEnabled?: boolean;
       };
 
       if (!resp.ok) {
@@ -941,6 +944,7 @@ export default function App() {
       }
 
       setSessionError(null);
+      serverBackupsEnabledRef.current = data.serverBackupsEnabled === true;
       const resolvedTenantId = data.tenant?.id || '';
       const wsList = Array.isArray(data.workspaces) ? data.workspaces : [];
       const resolvedWorkspace =
@@ -1926,7 +1930,11 @@ export default function App() {
     try {
       await ensureUserProfileDoc(user);
 
-      if (!options?.skipPreImportBackup && activeRawOrders.length > 0) {
+      if (
+        !options?.skipPreImportBackup &&
+        activeRawOrders.length > 0 &&
+        serverBackupsEnabledRef.current
+      ) {
         try {
           const authHeaders = await getApiAuthHeaders();
           await createWorkspaceBackup({
@@ -2358,7 +2366,7 @@ export default function App() {
     const finalOrders = parsed;
 
     const activeOwnerId = workspaceOwnerId;
-    if (activeRawOrders.length > 0) {
+    if (activeRawOrders.length > 0 && serverBackupsEnabledRef.current) {
       try {
         const authHeaders = await getApiAuthHeaders();
         await createWorkspaceBackup({

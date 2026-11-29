@@ -952,6 +952,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
       subscription,
       entitlements,
       usage,
+      // Lets the client skip calls the plan would reject with 402 (e.g. automatic pre-import backups).
+      serverBackupsEnabled: cfg.openAccessMode || Boolean(entitlements.limits.serverBackups),
     });
   });
 

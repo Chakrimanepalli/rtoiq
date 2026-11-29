@@ -56,6 +56,9 @@ describe('Encrypted Tenant Backups API', () => {
     const tenantAId = sessA.body.tenant.id as string;
     const tenantBId = sessB.body.tenant.id as string;
 
+    // Session tells the client the FREE plan has no server backups, so it can skip auto backups.
+    expect(sessA.body.serverBackupsEnabled).toBe(false);
+
     // FREE plan cannot create server backups (402)
     await request(app)
       .post('/api/backups')
@@ -74,6 +77,12 @@ describe('Encrypted Tenant Backups API', () => {
       billingCycle: 'MONTHLY',
       status: 'ACTIVE',
     });
+
+    const sessAPro = await request(app)
+      .post('/api/auth/session')
+      .set('Authorization', 'Bearer tok_seller_a')
+      .expect(200);
+    expect(sessAPro.body.serverBackupsEnabled).toBe(true);
 
     const createRes = await request(app)
       .post('/api/backups')
