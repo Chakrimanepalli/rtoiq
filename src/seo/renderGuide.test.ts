@@ -58,10 +58,14 @@ describe('SEO guide pages', () => {
 
   it('committed files in public/ are up to date (run `npm run build:seo` if this fails)', () => {
     const pub = join(process.cwd(), 'public');
+    // Ignore CRLF vs LF (git on Windows may convert line endings on checkout).
+    const read = (name: string) => readFileSync(join(pub, name), 'utf8').replace(/
+/g, '
+');
     for (const g of GUIDES) {
-      expect(readFileSync(join(pub, `${g.slug}.html`), 'utf8')).toBe(renderGuidePage(g));
+      expect(read(`${g.slug}.html`)).toBe(renderGuidePage(g));
     }
-    expect(readFileSync(join(pub, 'guides.html'), 'utf8')).toBe(renderGuidesIndex());
-    expect(readFileSync(join(pub, 'sitemap.xml'), 'utf8')).toBe(renderSitemap());
+    expect(read('guides.html')).toBe(renderGuidesIndex());
+    expect(read('sitemap.xml')).toBe(renderSitemap());
   });
 });
