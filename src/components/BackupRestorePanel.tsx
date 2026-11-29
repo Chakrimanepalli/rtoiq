@@ -59,6 +59,12 @@ export const BackupRestorePanel: React.FC<BackupRestorePanelProps> = ({
   const refresh = useCallback(async () => {
     try {
       const headers = await getAuthHeaders();
+      // Server backups need a signed-in account; don't call the API (and log a 401) for visitors.
+      if (!headers.Authorization) {
+        setItems([]);
+        setErrorMsg(null);
+        return;
+      }
       const list = await listWorkspaceBackups(ownerId, headers);
       setItems(list);
       setErrorMsg(null);

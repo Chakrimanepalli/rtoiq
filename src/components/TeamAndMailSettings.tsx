@@ -101,7 +101,9 @@ export const TeamAndMailSettings: React.FC<TeamAndMailSettingsProps> = ({
 
   const loadTransportStatus = useCallback(async () => {
     try {
-      const headers = getAuthHeaders ? await getAuthHeaders() : {};
+      const headers: Record<string, string> = getAuthHeaders ? await getAuthHeaders() : {};
+      // Requires a signed-in account; skip for visitors instead of logging a 401.
+      if (!headers.Authorization) return;
       const res = await fetch('/api/alerts/email/status', { headers });
       if (res.ok) {
         const data = (await res.json()) as EmailTransportStatus;

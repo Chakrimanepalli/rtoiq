@@ -40,6 +40,8 @@ interface Props {
   onAddSingleOrder: (draft: SingleOrderDraft) => Promise<void> | void;
   onAddBatchOrders: (orders: NormalizedOrder[], sourceLabel: string) => void;
   onTriggerFileUpload: () => void;
+  /** Return false to stop the file picker opening (e.g. visitor is not signed in). */
+  onBeforeFilePick?: () => boolean;
   onProcessDroppedFile: (file: File) => void;
   onDownloadSampleCsv: () => void;
   onLoad10kBenchmark: () => void;
@@ -67,6 +69,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
   onAddSingleOrder,
   onAddBatchOrders,
   onTriggerFileUpload,
+  onBeforeFilePick,
   onProcessDroppedFile,
   onDownloadSampleCsv,
   onLoad10kBenchmark,
@@ -230,6 +233,11 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
     if (onClose && isModal) {
       onClose();
     }
+  };
+
+  const openDropFilePicker = () => {
+    if (onBeforeFilePick && !onBeforeFilePick()) return;
+    dropInputRef.current?.click();
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -718,11 +726,11 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            onClick={() => dropInputRef.current?.click()}
+            onClick={openDropFilePicker}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') dropInputRef.current?.click();
+              if (e.key === 'Enter' || e.key === ' ') openDropFilePicker();
             }}
             className={`border border-dashed p-8 text-center transition-colors cursor-pointer ${
               isDragging

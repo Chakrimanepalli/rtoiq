@@ -163,12 +163,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] flex flex-col">
-      {/* Public Test Notice */}
+      {/* Beta Notice */}
       <div
         role="note"
-        className="w-full bg-amber-100/90 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-900 px-4 py-1.5 text-center text-xs font-medium text-amber-950 dark:text-amber-100"
+        className="w-full bg-emerald-50 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-900 px-4 py-1.5 text-center text-xs font-medium text-emerald-950 dark:text-emerald-100"
       >
-        Free test version. Please use sample or anonymised data. Don&apos;t upload real customer personal data.
+        Free beta for Indian D2C sellers. Your orders stay private to your account.
       </div>
 
       {/* Strict 3-Zone Top Bar */}
@@ -265,7 +265,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                Free open test · No sign-in required to explore · CSV &amp; webhook ready
+                Free beta · No sign-in required to explore · CSV &amp; webhook ready
               </div>
             </div>
 

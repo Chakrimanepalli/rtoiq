@@ -146,6 +146,7 @@ import {
   saveWorkspaceReviews,
 } from './utils/persistence';
 import { canConfirmImport, canUploadOwnData, SIGN_IN_TO_UPLOAD_MESSAGE } from './utils/uploadAccess';
+import { createSyncGate, fingerprint, retryAfterMs } from './utils/syncGate';
 import {
   EmailDeliveryLogItem,
   TeamAndMailSettings,
@@ -394,6 +395,8 @@ export default function App() {
   const activeWorkspaceIdRef = useRef<string>('');
   // Set from /api/auth/session. False until known, so we never fire a backup the plan would reject.
   const serverBackupsEnabledRef = useRef<boolean>(false);
+  // Throttles /api/risk/sync-index so normal editing never hits the server rate limit.
+  const syncGateRef = useRef(createSyncGate(60_000));
   const [userTenants, setUserTenants] = useState<
     Array<{ id: string; name: string; slug: string; role: string; requireMfa?: boolean }>
   >([]);
@@ -1062,14 +1065,10 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || IS_PUBLIC_DEMO || !user || !activeTenantId) return;
-    const timer = window.setTimeout(async () => {
+    const gate = syncGateRef.current;
+    let retryTimer: number | undefined;
+    const runSync = async (): Promise<void> => {
       try {
-        const authHeaders = await getApiAuthHeaders();
-        if (!authHeaders.Authorization) return;
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-          ...authHeaders,
-        };
         const compactOrders = activeRawOrders.slice(0, 15000).map((o) => ({
           orderId: o.orderId,
           orderDate: o.orderDate,
@@ -1090,16 +1089,43 @@ export default function App() {
           refundFlag: o.refundFlag,
           returnReason: o.returnReason,
         }));
-        await fetch('/api/risk/sync-index', {
+        const body = JSON.stringify({ orders: compactOrders });
+        const syncKey = `${activeTenantId}:${activeWorkspaceId}:${fingerprint(body)}`;
+        // Server already has exactly this data: nothing to send.
+        if (!gate.needsSync(syncKey)) return;
+        const waitMs = gate.msUntilAllowed(Date.now());
+        if (waitMs > 0) {
+          retryTimer = window.setTimeout(() => void runSync(), waitMs);
+          return;
+        }
+        const authHeaders = await getApiAuthHeaders();
+        if (!authHeaders.Authorization) return;
+        gate.markAttempt(Date.now());
+        const res = await fetch('/api/risk/sync-index', {
           method: 'POST',
-          headers,
-          body: JSON.stringify({ orders: compactOrders }),
+          headers: { 'Content-Type': 'application/json', ...authHeaders },
+          body,
         });
+        if (res.status === 429) {
+          const backoffMs = retryAfterMs(res.headers.get('Retry-After'));
+          gate.backoff(Date.now(), backoffMs);
+          retryTimer = window.setTimeout(() => void runSync(), backoffMs);
+          return;
+        }
+        if (res.ok) gate.markSynced(syncKey);
       } catch {
         // Non-blocking sync when server is restarting
       }
-    }, 450);
-    return () => window.clearTimeout(timer);
+    };
+    // Debounce edits; never earlier than the gate allows.
+    const timer = window.setTimeout(
+      () => void runSync(),
+      Math.max(450, gate.msUntilAllowed(Date.now()))
+    );
+    return () => {
+      window.clearTimeout(timer);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    };
   }, [activeRawOrders, user, activeTenantId, activeWorkspaceId]);
 
   const salesMetrics = useMemo(
@@ -2070,6 +2096,7 @@ export default function App() {
   };
 
   const handleRestoreBackupPayload = async (record: WorkspaceBackupRecord) => {
+    if (!requireSignedInToUpload()) return;
     const activeOwnerId = workspaceOwnerId;
     const restoredPayload = record.payload;
     const restoredOrders = Array.isArray(restoredPayload.orders) ? restoredPayload.orders : [];
@@ -2202,6 +2229,12 @@ export default function App() {
     setIsIntakeModalOpen(false);
     setIsAccountModalOpen(true);
     return false;
+  };
+
+  /** Ask for sign-in before the browser file picker opens, not after a file is chosen. */
+  const openCsvFilePicker = () => {
+    if (!requireSignedInToUpload()) return;
+    fileInputRef.current?.click();
   };
 
   const processCsvFile = async (file: File) => {
@@ -4330,9 +4363,9 @@ export default function App() {
         <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
           <div
             role="note"
-            className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-3.5 py-2 text-xs font-medium text-amber-950 dark:text-amber-100"
+            className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2 text-xs font-medium text-emerald-950 dark:text-emerald-100"
           >
-            Free test version. Please use sample or anonymised data. Don&apos;t upload real customer personal data.
+            Free beta. Orders you upload are private to your account, and you can export or delete them anytime.
           </div>
           {/* Minimal Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
@@ -4559,7 +4592,7 @@ export default function App() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={openCsvFilePicker}
                         className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg cursor-pointer whitespace-nowrap"
                       >
                         <Upload className="w-3.5 h-3.5" />
@@ -5903,7 +5936,8 @@ export default function App() {
                   nextOrderIdSuggestion={nextOrderIdSuggestion}
                   onAddSingleOrder={handleAddSingleOrder}
                   onAddBatchOrders={handleAddBatchOrders}
-                  onTriggerFileUpload={() => fileInputRef.current?.click()}
+                  onTriggerFileUpload={openCsvFilePicker}
+                  onBeforeFilePick={requireSignedInToUpload}
                   onProcessDroppedFile={processCsvFile}
                   onDownloadSampleCsv={() => downloadSampleOrdersCsv(SAMPLE_ORDERS_CSV)}
                   onLoad10kBenchmark={handleGenerate10kBenchmark}
@@ -6478,7 +6512,7 @@ export default function App() {
                 ownerId={workspaceOwnerId}
                 accountEmail={user?.email || undefined}
                 storeName={profile.storeName}
-                canManageBackups={rolePermissions.canEditRules}
+                canManageBackups={rolePermissions.canEditRules && canUploadOwnData(user)}
                 backupsAllowed={true}
                 refreshTrigger={backupsRefreshKey}
                 getAuthHeaders={getApiAuthHeaders}
@@ -6845,8 +6879,9 @@ export default function App() {
               onAddBatchOrders={handleAddBatchOrders}
               onTriggerFileUpload={() => {
                 setIsIntakeModalOpen(false);
-                fileInputRef.current?.click();
+                openCsvFilePicker();
               }}
+              onBeforeFilePick={requireSignedInToUpload}
               onProcessDroppedFile={(file) => {
                 setIsIntakeModalOpen(false);
                 processCsvFile(file);
@@ -6973,7 +7008,7 @@ export default function App() {
           onClose={handleDismissTutorial}
           onUploadCsv={() => {
             handleDismissTutorial();
-            fileInputRef.current?.click();
+            openCsvFilePicker();
           }}
           onOpenManualIntake={() => {
             handleDismissTutorial();
