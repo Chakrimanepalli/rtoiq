@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   signOut,
   onAuthStateChanged,
@@ -22,15 +22,6 @@ import {
   Search,
   Trash2,
   Plus,
-  BarChart3,
-  Users,
-  MapPin,
-  FileSpreadsheet,
-  Bell,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Sun,
-  Moon,
   Cloud,
   CloudOff,
   History,
@@ -41,7 +32,6 @@ import {
   Webhook,
   Mail,
   UserCircle,
-  LogOut,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -190,6 +180,10 @@ import {
 } from './utils/workspaces';
 import { AccountAuthModal } from './components/AccountAuthModal';
 import { RtoiqLogo } from './components/RtoiqLogo';
+import { nextPathForTab, tabFromPath, type NavTab } from './app/routes';
+import { buildNavGroups, PAGE_SECTIONS, PAGE_TITLES } from './app/shell/navigation';
+import { Sidebar } from './app/shell/Sidebar';
+import { MobileBottomNav, MobileTopBar } from './app/shell/MobileNav';
 import { LandingPage } from './components/LandingPage';
 import { LegalDocumentPage } from './components/LegalDocumentPage';
 import {
@@ -198,7 +192,6 @@ import {
   type LegalRouteSlug,
 } from './legal/constants';
 
-type NavTab = 'overview' | 'customers' | 'pincode' | 'data' | 'rules';
 
 export const MAX_UPLOAD_ROWS = 9999999;
 
@@ -234,7 +227,17 @@ const DECISION_LABELS: Record<ReviewDecision, string> = {
 };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [activeTab, setActiveTabState] = useState<NavTab>(() =>
+    typeof window === 'undefined' ? 'overview' : tabFromPath(window.location.pathname) ?? 'overview'
+  );
+  // Tabs are addressable by URL (docs/design/INFORMATION_ARCHITECTURE.md). The
+  // address bar only changes on explicit navigation, never on first render.
+  const setActiveTab = useCallback((tab: NavTab) => {
+    setActiveTabState(tab);
+    if (typeof window === 'undefined') return;
+    const next = nextPathForTab(window.location.pathname, tab);
+    if (next) window.history.pushState({ tab }, '', next);
+  }, []);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('rs_theme');
     return saved === 'dark' ? 'dark' : 'light';
@@ -262,6 +265,7 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       setLegalRoute(matchLegalRoute(window.location.pathname));
+      setActiveTabState(tabFromPath(window.location.pathname) ?? 'overview');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -1424,6 +1428,20 @@ export default function App() {
   const unreadNotificationsCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications]
+  );
+
+  const navModel = useMemo(
+    () =>
+      buildNavGroups(
+        {
+          highRiskCustomers: analysis.summary.highRiskCustomers,
+          pincodes: analysis.pincodes.length,
+          totalOrders: analysis.summary.totalOrders,
+          unreadAlerts: unreadNotificationsCount,
+        },
+        currencyCfg.postalLabel
+      ),
+    [analysis, unreadNotificationsCount, currencyCfg.postalLabel]
   );
 
   const dispatchEmailForAlert = async (params: {
@@ -3882,7 +3900,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-black dark:text-white flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-bg text-fg flex flex-col overflow-x-hidden">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-md focus:bg-surface focus:text-fg focus:shadow-md">
+        Skip to main content
+      </a>
       <input
         ref={fileInputRef}
         type="file"
@@ -3891,502 +3912,103 @@ export default function App() {
         className="hidden"
       />
 
-      {/* Mobile & Tablet Top Bar */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-[#111113]/95 backdrop-blur-xs border-b border-neutral-200 dark:border-neutral-800 px-4 py-2.5 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('overview')}
-          aria-label="RTOIQ Dashboard"
-          className="text-left min-w-0 cursor-pointer flex flex-col gap-0.5"
-        >
-          <RtoiqLogo variant="full" className="h-5 w-auto" />
-          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-            {profile.storeName}
-          </div>
-        </button>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <select
-            aria-label="Mobile currency selector"
-            value={currencyCode}
-            onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-            className="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-2 py-1.5 text-xs font-mono text-black dark:text-white rounded-lg cursor-pointer"
-          >
-            {WORLD_CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={handleTogglePiiMasking}
-            className="px-2 py-1.5 text-[11px] font-mono border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-600 dark:text-neutral-300 cursor-pointer whitespace-nowrap"
-          >
-            {piiMaskingEnabled ? 'Unmask' : 'Mask PII'}
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle color theme"
-            className="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 cursor-pointer"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsIntakeModalOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-black text-white dark:bg-white dark:text-black rounded-lg cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add</span>
-          </button>
-        </div>
-      </header>
+      <MobileTopBar
+        storeName={profile.storeName}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenIntake={() => setIsIntakeModalOpen(true)}
+        onHome={() => setActiveTab('overview')}
+      />
 
       {/* Minimal Single-Sidebar Workspace Architecture */}
-      <div className="flex-1 flex flex-col lg:flex-row w-full min-h-screen pb-16 lg:pb-0">
-        {/* Minimal Left Navigation Rail */}
-        <aside
-          className={`hidden lg:flex ${
-            isSidebarCollapsed ? 'lg:w-16' : 'lg:w-56'
-          } shrink-0 flex-col justify-between border-r border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] px-3 py-5 lg:sticky lg:top-0 lg:h-screen transition-[width] duration-200`}
-        >
-          <div className="space-y-6">
-            {/* Brand + Collapse Toggle */}
-            <div className="px-2 flex items-center justify-between gap-2">
-              {isSidebarCollapsed ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('overview')}
-                  aria-label="RTOIQ Dashboard"
-                  title="RTOIQ Dashboard"
-                  className="cursor-pointer mx-auto"
-                >
-                  <RtoiqLogo variant="mark" className="h-6 w-6" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('overview')}
-                  aria-label="RTOIQ Dashboard"
-                  className="text-left cursor-pointer truncate min-w-0 flex flex-col gap-1"
-                >
-                  <RtoiqLogo variant="full" className="h-6 w-auto" />
-                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-                    {profile.storeName} · {rolePermissions.label}
-                  </div>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-                title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors cursor-pointer shrink-0"
-              >
-                {isSidebarCollapsed ? (
-                  <PanelLeftOpen className="w-4 h-4" />
-                ) : (
-                  <PanelLeftClose className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-
-            {!isSidebarCollapsed && (
-              <div className="px-1 space-y-2">
-                {userTenants.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">
-                      Organization
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <select
-                        aria-label="Active organization"
-                        value={activeTenantId}
-                        onChange={(e) => {
-                          void handleSwitchTenant(e.target.value);
-                        }}
-                        className="flex-1 min-w-0 border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 rounded-md px-2 py-1 text-xs font-medium text-black dark:text-white truncate cursor-pointer"
-                      >
-                        {userTenants.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name} ({t.role})
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => setIsAddingTenant((prev) => !prev)}
-                        title="Create organization"
-                        aria-label="Create organization"
-                        className="px-2 py-1 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-md cursor-pointer shrink-0"
-                      >
-                        +
-                      </button>
-                    </div>
-                    {isAddingTenant && (
-                      <form onSubmit={handleCreateTenant} className="flex items-center gap-1">
-                        <input
-                          type="text"
-                          maxLength={100}
-                          value={newTenantInput}
-                          onChange={(e) => setNewTenantInput(e.target.value)}
-                          placeholder="New organization name"
-                          className="flex-1 min-w-0 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 rounded-md px-2 py-1 text-xs text-black dark:text-white"
-                        />
-                        <button
-                          type="submit"
-                          className="px-2 py-1 text-xs font-medium bg-black text-white dark:bg-white dark:text-black rounded-md cursor-pointer shrink-0"
-                        >
-                          Add
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                )}
-
-                <div className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">
-                    Workspace
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <select
-                      aria-label="Active store workspace"
-                      value={profile.storeName}
-                      onChange={(e) => {
-                        void handleSwitchStoreWorkspace(e.target.value);
-                      }}
-                      className="flex-1 min-w-0 border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 rounded-md px-2 py-1 text-xs font-medium text-black dark:text-white truncate cursor-pointer"
-                    >
-                      {storeWorkspaces.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingStore((prev) => !prev)}
-                      title="Create store workspace"
-                      aria-label="Create store workspace"
-                      className="px-2 py-1 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-md cursor-pointer shrink-0"
-                    >
-                      +
-                    </button>
-                  </div>
-                  {isAddingStore && (
-                    <form onSubmit={handleCreateStoreWorkspace} className="flex items-center gap-1">
-                      <input
-                        type="text"
-                        maxLength={100}
-                        value={newStoreInput}
-                        onChange={(e) => setNewStoreInput(e.target.value)}
-                        placeholder="New store name"
-                        className="flex-1 min-w-0 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 rounded-md px-2 py-1 text-xs text-black dark:text-white"
-                      />
-                      <button
-                        type="submit"
-                        className="px-2 py-1 text-xs font-medium bg-black text-white dark:bg-white dark:text-black rounded-md cursor-pointer shrink-0"
-                      >
-                        Add
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Primary Add / Upload Button (Pure Black & White) */}
-            <div className="px-1">
-              <button
-                type="button"
-                onClick={() => setIsIntakeModalOpen(true)}
-                title="Add or upload orders"
-                className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-white bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer ${
-                  isSidebarCollapsed ? 'px-0' : ''
-                }`}
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                {!isSidebarCollapsed && <span>Add / Upload CSV</span>}
-              </button>
-            </div>
-
-            {/* 5 Minimal Navigation Links */}
-            <nav className="space-y-1 px-1" aria-label="Main Navigation">
-              {(
-                [
-                  {
-                    id: 'overview',
-                    label: 'Overview',
-                    meta: '',
-                    metaColor: '',
-                    Icon: BarChart3,
-                  },
-                  {
-                    id: 'customers',
-                    label: 'Customers',
-                    meta: String(analysis.summary.highRiskCustomers),
-                    metaColor: 'text-[#EF4444] dark:text-red-400',
-                    Icon: Users,
-                  },
-                  {
-                    id: 'pincode',
-                    label: `${currencyCfg.postalLabel}s`,
-                    meta: String(analysis.pincodes.length),
-                    metaColor: 'text-amber-600 dark:text-amber-400',
-                    Icon: MapPin,
-                  },
-                  {
-                    id: 'data',
-                    label: 'Orders',
-                    meta: String(analysis.summary.totalOrders),
-                    metaColor: 'text-blue-600 dark:text-blue-400',
-                    Icon: FileSpreadsheet,
-                  },
-                  {
-                    id: 'rules',
-                    label: 'Settings',
-                    meta: unreadNotificationsCount > 0 ? String(unreadNotificationsCount) : '',
-                    metaColor: 'text-[#16A34A] dark:text-emerald-400',
-                    Icon: Bell,
-                  },
-                ] as const
-              ).map((item) => {
-                const NavIcon = item.Icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    title={item.label}
-                    className={`w-full flex items-center ${
-                      isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'
-                    } py-2 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-black text-white dark:bg-white dark:text-black font-medium'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-900 hover:text-black dark:hover:text-white'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2.5 truncate">
-                      <NavIcon
-                        className={`w-4 h-4 shrink-0 ${
-                          active
-                            ? 'text-white dark:text-black'
-                            : 'text-neutral-500 dark:text-neutral-400'
-                        }`}
-                      />
-                      {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
-                    </span>
-                    {!isSidebarCollapsed && item.meta && (
-                      <span
-                        className={`font-mono tabular-nums text-[11px] font-semibold ${
-                          active ? 'text-white dark:text-black' : item.metaColor
-                        }`}
-                      >
-                        {item.meta}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Minimal Bottom Controls */}
-          <div className="px-2 pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-3 text-xs">
-            {isSidebarCollapsed ? (
-              <div className="flex flex-col items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAccountModalOpen(true)}
-                  title={user?.email || 'Switch Google Account'}
-                  className="p-2 rounded-lg text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white cursor-pointer"
-                >
-                  <UserCircle className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  title="Toggle theme"
-                  className="p-2 rounded-lg text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white cursor-pointer"
-                >
-                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* Optional Demo Data Presets (Opt-In Only) */}
-                <div className="space-y-1.5">
-                  <div className="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">
-                    Optional Demo Data
-                  </div>
-                  <div className="flex items-center justify-between gap-1 text-[11px] text-neutral-500">
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSampleDataset(false)}
-                      className="hover:text-black dark:hover:text-white cursor-pointer"
-                    >
-                      + 70 Demo
-                    </button>
-                    <span>·</span>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSampleDataset(true)}
-                      className="hover:text-black dark:hover:text-white cursor-pointer"
-                    >
-                      + 73 Ring
-                    </button>
-                    <span>·</span>
-                    <button
-                      type="button"
-                      onClick={handleGenerate10kBenchmark}
-                      className="hover:text-black dark:hover:text-white cursor-pointer"
-                    >
-                      + 10k Demo
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleLoadMessyDemoCsv}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white cursor-pointer transition-colors"
-                  >
-                    <FileSpreadsheet className="w-3 h-3 shrink-0" />
-                    <span>Load Messy CSV Demo</span>
-                  </button>
-                </div>
-
-                {/* Currency & Theme Row */}
-                <div className="flex items-center justify-between gap-2">
-                  <select
-                    aria-label="Select store currency"
-                    value={currencyCode}
-                    onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-                    className="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-2 py-1 text-xs font-mono text-black dark:text-white cursor-pointer rounded-md"
-                  >
-                    {WORLD_CURRENCIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} ({c.symbol.trim()})
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleTogglePiiMasking}
-                      title="Toggle PII Masking"
-                      className="text-[11px] font-mono text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
-                    >
-                      {piiMaskingEnabled ? 'Show Info' : 'Hide Info'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleTheme}
-                      title="Switch theme"
-                      className="p-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 text-neutral-600 hover:text-black dark:text-neutral-300 dark:hover:text-white cursor-pointer"
-                    >
-                      {theme === 'dark' ? (
-                        <Sun className="w-3.5 h-3.5" />
-                      ) : (
-                        <Moon className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {currencyCode !== 'INR' && (
-                  <button
-                    type="button"
-                    onClick={handleToggleConvertMode}
-                    className="text-[10px] font-mono text-neutral-500 hover:text-black dark:hover:text-white underline cursor-pointer block truncate"
-                  >
-                    1 INR = {currencyCfg.rateFromInr} {currencyCfg.code} ({convertSampleRates ? 'Converted' : '1:1 Raw'})
-                  </button>
-                )}
-
-                {(user || openWorkspaceSession) && (
-                  <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="truncate font-medium text-black dark:text-white">
-                        {user?.email || 'Live Preview Session'}
-                      </span>
-                      {user ? (
-                        <button
-                          type="button"
-                          onClick={() => setIsAccountModalOpen(true)}
-                          className="text-neutral-500 hover:text-black dark:hover:text-white underline cursor-pointer shrink-0"
-                        >
-                          Switch
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setIsAccountModalOpen(true)}
-                          className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer shrink-0"
-                        >
-                          Preview
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] text-neutral-500">
-                      <span className="truncate">
-                        {!IS_PUBLIC_DEMO && db && user
-                          ? 'Google Cloud Sync'
-                          : user
-                          ? 'Google Session'
-                          : 'Browser Session'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleSignOut();
-                        }}
-                        className="inline-flex items-center gap-1 hover:text-black dark:hover:text-white cursor-pointer shrink-0"
-                      >
-                        <LogOut className="w-2.5 h-2.5" />
-                        <span>{user ? 'Sign out' : 'Home'}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </aside>
+      <div className="flex-1 flex flex-col lg:flex-row w-full min-h-screen pb-20 lg:pb-0">
+        <Sidebar
+          collapsed={isSidebarCollapsed}
+          onToggleCollapsed={() => setIsSidebarCollapsed((prev) => !prev)}
+          activeTab={activeTab}
+          onNavigate={setActiveTab}
+          groups={navModel.groups}
+          settingsItem={navModel.settings}
+          roleLabel={`${operatorSession.operatorName} (${rolePermissions.label})`}
+          workspace={{
+            tenants: userTenants,
+            activeTenantId,
+            onSwitchTenant: (id) => {
+              void handleSwitchTenant(id);
+            },
+            isAddingTenant,
+            onToggleAddTenant: () => setIsAddingTenant((prev) => !prev),
+            newTenantName: newTenantInput,
+            onNewTenantNameChange: setNewTenantInput,
+            onCreateTenant: handleCreateTenant,
+            storeName: profile.storeName,
+            storeWorkspaces,
+            onSwitchStore: (name) => {
+              void handleSwitchStoreWorkspace(name);
+            },
+            isAddingStore,
+            onToggleAddStore: () => setIsAddingStore((prev) => !prev),
+            newStoreName: newStoreInput,
+            onNewStoreNameChange: setNewStoreInput,
+            onCreateStore: handleCreateStoreWorkspace,
+          }}
+          onOpenIntake={() => setIsIntakeModalOpen(true)}
+          demo={{
+            onLoadSample: () => handleLoadSampleDataset(false),
+            onLoadRing: () => handleLoadSampleDataset(true),
+            onLoad10k: handleGenerate10kBenchmark,
+            onLoadMessyCsv: handleLoadMessyDemoCsv,
+          }}
+          currencyCode={currencyCode}
+          currencyCfg={currencyCfg}
+          onCurrencyChange={handleCurrencyChange}
+          convertSampleRates={convertSampleRates}
+          onToggleConvert={handleToggleConvertMode}
+          piiMaskingEnabled={piiMaskingEnabled}
+          onTogglePii={handleTogglePiiMasking}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          account={{
+            visible: Boolean(user || openWorkspaceSession),
+            email: user?.email || null,
+            syncLabel: !IS_PUBLIC_DEMO && db && user ? 'Google Cloud Sync' : user ? 'Google Session' : 'Browser Session',
+            onOpenAccount: () => setIsAccountModalOpen(true),
+            onSignOut: () => {
+              void handleSignOut();
+            },
+          }}
+        />
 
         {/* Minimal Spacious Main Canvas */}
-        <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6 focus:outline-none">
           <div
             role="note"
-            className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2 text-xs font-medium text-emerald-950 dark:text-emerald-100"
+            className="rounded-md border border-accent/25 bg-accent-soft px-4 py-2.5 text-sm text-fg"
           >
             Free beta. Orders you upload are private to your account, and you can export or delete them anytime.
           </div>
           {/* Minimal Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
-            <div>
-              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-black dark:text-white font-display">
-                {activeTab === 'overview' && 'Store Overview'}
-                {activeTab === 'customers' && 'Customers'}
-                {activeTab === 'pincode' && `Delivery ${currencyCfg.postalLabel}s`}
-                {activeTab === 'data' && 'Orders'}
-                {activeTab === 'rules' && 'Store Settings'}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border">
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="text-xs text-fg-subtle">
+                <ol className="flex items-center gap-1.5">
+                  <li>{profile.storeName}</li>
+                  <li aria-hidden="true">/</li>
+                  <li>{PAGE_SECTIONS[activeTab]}</li>
+                </ol>
+              </nav>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg">
+                {PAGE_TITLES[activeTab](currencyCfg.postalLabel)}
               </h1>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                {profile.storeName} ·{' '}
-                <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
+              <p className="text-sm text-fg-muted mt-1">
+                <span className="font-medium text-fg tabular-nums">
                   {biAnalysis.summary.totalOrders.toLocaleString()}
                 </span>{' '}
                 orders · {currencyCfg.countryRegion} ({currencyCfg.code}) ·{' '}
                 <button
                   type="button"
                   onClick={() => setActiveTab('rules')}
-                  className="underline hover:text-black dark:hover:text-white cursor-pointer"
+                  className="underline hover:text-fg cursor-pointer"
                 >
                   {operatorSession.operatorName} ({rolePermissions.label})
                 </button>
@@ -6837,29 +6459,17 @@ export default function App() {
       </div>
 
       {/* Mobile Bottom Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 min-h-[52px] bg-white dark:bg-[#111113] border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-5">
-        {(
-          [
-            { id: 'overview', label: 'Overview' },
-            { id: 'customers', label: `Customers (${analysis.summary.highRiskCustomers})` },
-            { id: 'pincode', label: `${currencyCfg.postalLabel}s` },
-            { id: 'data', label: 'Orders' },
-            { id: 'rules', label: 'Settings' },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setActiveTab(item.id)}
-            className={`min-h-[48px] flex items-center justify-center text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
-              activeTab === item.id
-                ? 'text-black dark:text-white font-semibold border-t-2 border-black dark:border-white'
-                : 'text-neutral-500 dark:text-neutral-400'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
+      <MobileBottomNav
+        activeTab={activeTab}
+        onNavigate={setActiveTab}
+        primary={navModel.groups.flatMap((g) => g.items).slice(0, 4)}
+        more={[...navModel.groups.flatMap((g) => g.items).slice(4), navModel.settings]}
+        currencyCode={currencyCode}
+        onCurrencyChange={handleCurrencyChange}
+        piiMaskingEnabled={piiMaskingEnabled}
+        onTogglePii={handleTogglePiiMasking}
+        workspaceLabel={`${profile.storeName} · ${operatorSession.operatorName} (${rolePermissions.label})`}
+      />
 
       {isIntakeModalOpen && (
         <div
