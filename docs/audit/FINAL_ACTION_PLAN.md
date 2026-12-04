@@ -77,4 +77,4 @@ Why not APPROVED: payments, emails, Firebase sign-in, storefront sync, expiry, a
 | Firebase | Mapped; restrictions not applied (owner approval) |
 | Vercel | Checklist ready; dashboard evidence needed |
 | Runtime security | FAIL for non-owner role; retention opt-in code done; platform restore PASS (scratch) |
-| Staging | Checklist executed as far as safely possible; 9 rows NOT VERIFIED |
+| Staging | Checklist executed as far as safely possible; 7 rows NOT VERIFIED |

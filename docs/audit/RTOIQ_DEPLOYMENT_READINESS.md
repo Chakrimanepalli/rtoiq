@@ -132,7 +132,7 @@ A full checklist is in `STAGING_RELEASE_CHECKLIST.md` (16 test rows, preconditio
 | 2. Firebase security | **NOT VERIFIED / action needed** | Usage mapped in `FIREBASE_USAGE_AND_VALIDATION.md`; no referrer restriction observed; no privileged credentials found; staging plan written, not run; nothing changed. |
 | 3. Vercel configuration | **NOT VERIFIED** | Probable production project `rtoi`; exact deployment, Node version, env vars need the dashboard. Checklist in `VERCEL_OWNERSHIP_CHECKLIST.md`. |
 | 4. Runtime security | **FAIL / open** | Non-owner role cannot run the app (RLS recursion, no-context paths, trial tables); `backups` cross-tenant visibility seen in CI and unexplained. Trial retention implemented opt-in (off). Backup/restore at platform level PASS on scratch; app-level restore NOT VERIFIED. |
-| 5. Staging readiness | **Checklist ready; 6 of 16 rows PASS (several partial), 9 NOT VERIFIED, 1 FAIL** | `STAGING_RELEASE_CHECKLIST.md` section 4. |
+| 5. Staging readiness | **Checklist ready; 8 of 16 rows PASS (several partial), 7 NOT VERIFIED, 1 FAIL** | `STAGING_RELEASE_CHECKLIST.md` section 4. |
 
 ## What changed in the repo (separate branch, no main, no merge)
 - `supabase/roles/runtime_role.sql` (manual role), `supabase/roles/proposed_rls_helper_fix.sql` (proposal, scratch-only).
