@@ -19,6 +19,8 @@ import {
 import type { CreateGstInvoiceInput, SaasDataStore } from './storeMemory.ts';
 import { logStructured } from './logger.ts';
 import { buildPgPoolConfig } from './pgPoolConfig.ts';
+import { TrialStartRejected, type TrialStartInput, type TrialStartOutcome } from './trial.ts';
+import { startTrialInTx } from './trialStartPg.ts';
 import type {
   AccountExportBundle,
   AuditLogRecord,
@@ -2272,34 +2274,28 @@ export class PostgresSaasDataStore implements SaasDataStore {
     });
   }
 
-  async claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }> {
-    const keys = Array.from(new Set(claimKeys.filter(Boolean)));
-    if (keys.length === 0) return { ok: true };
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
-        `INSERT INTO public.trial_claims (claim_key, tenant_id)
-         SELECT k, $2::uuid FROM unnest($1::text[]) AS k
-         ON CONFLICT (claim_key) DO NOTHING`,
-        [keys, tenantId]
-      );
-      const conflicts = await client.query(
-        'SELECT 1 FROM public.trial_claims WHERE claim_key = ANY($1::text[]) AND tenant_id <> $2::uuid LIMIT 1',
-        [keys, tenantId]
-      );
-      if ((conflicts.rowCount || 0) > 0) {
-        await client.query('ROLLBACK');
-        return { ok: false };
+  async startTrial(input: TrialStartInput): Promise<TrialStartOutcome<SubscriptionRecord>> {
+    // One retry for lock-order deadlocks / serialisation failures; everything else surfaces.
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const row = await this.withTenantTx(input.tenantId, null, (c) => startTrialInTx(c, input));
+        return { status: 'STARTED', subscription: this.mapSubscriptionRow(row) };
+      } catch (err) {
+        if (err instanceof TrialStartRejected) return { status: err.reason };
+        const code = (err as { code?: string }).code;
+        if (attempt === 0 && (code === '40P01' || code === '40001')) continue;
+        throw err;
       }
-      await client.query('COMMIT');
-      return { ok: true };
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
     }
+  }
+
+  async clearSubscriptionNotice(tenantId: string, noticeKey: string): Promise<void> {
+    await this.withTenantTx(tenantId, null, async (c) => {
+      await c.query(
+        `UPDATE public.subscriptions SET notices_sent = COALESCE(notices_sent, '{}'::jsonb) - $2::text WHERE tenant_id = $1`,
+        [tenantId, noticeKey]
+      );
+    });
   }
 
   async markSubscriptionNoticeSent(

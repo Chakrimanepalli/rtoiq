@@ -62,8 +62,10 @@ import { runWebhookWorkerBatch, scheduleWebhookWorkerTick } from './jobs/webhook
 import { runBillingMaintenance } from './jobs/billingMaintenance.ts';
 import {
   buildTrialWindow,
-  hashTrialClaimKey,
+  isTrialClaimKeyConfigured,
   normaliseStoreHost,
+  TrialClaimKeyError,
+  trialClaimVariants,
   TRIAL_DAYS,
   TRIAL_PLAN_ID,
   TRIAL_STARTED_NOTICE_KEY,
@@ -3544,7 +3546,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
     const hasOrgIdentity = Boolean(identity.gstin) || identity.storeHosts.length > 0;
     const onFreePlan = subscription.planId === 'FREE' && !active;
     res.json({
-      trialsEnabled: !cfg.openAccessMode,
+      trialsEnabled: !cfg.openAccessMode && isTrialClaimKeyConfigured(),
       trialDays: TRIAL_DAYS,
       trialPlanId: TRIAL_PLAN_ID,
       used: Boolean(startedAt),
@@ -3598,58 +3600,73 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         return;
       }
 
-      const claimKeys = [
-        hashTrialClaimKey('tenant', tenant.id),
-        hashTrialClaimKey('owner', actor.firebaseUid),
-        ...(identity.gstin ? [hashTrialClaimKey('gstin', identity.gstin)] : []),
-        ...identity.storeHosts.map((h) => hashTrialClaimKey('store', h)),
-      ];
-      const claim = await store.claimTrialIdentity(tenant.id, claimKeys);
-      if (!claim.ok) {
-        res.status(409).json({
-          error: 'A free trial has already been used for this organisation, store or owner account. Choose a paid plan to continue.',
-          code: 'TRIAL_ALREADY_USED',
-          requestId: req.requestId,
-        });
-        return;
+      let claimGroups: string[][];
+      try {
+        claimGroups = [
+          trialClaimVariants('tenant', tenant.id),
+          trialClaimVariants('owner', actor.firebaseUid),
+          ...(identity.gstin ? [trialClaimVariants('gstin', identity.gstin)] : []),
+          ...identity.storeHosts.map((h) => trialClaimVariants('store', h)),
+        ];
+      } catch (err) {
+        if (err instanceof TrialClaimKeyError) {
+          logStructured('error', 'billing.trial.key_missing', { requestId: req.requestId });
+          res.status(503).json({
+            error: 'Free trials are temporarily unavailable. Please contact support.',
+            code: 'TRIAL_UNAVAILABLE',
+            requestId: req.requestId,
+          });
+          return;
+        }
+        throw err;
       }
 
       const window = buildTrialWindow();
-      // Atomic one-per-organisation marker; a concurrent second request gets null here.
-      const marked = await store.markSubscriptionNoticeSent(tenant.id, TRIAL_STARTED_NOTICE_KEY, window.startIso);
-      if (!marked) {
-        res.status(409).json({ error: 'This organisation has already used its free trial.', code: 'TRIAL_ALREADY_USED', requestId: req.requestId });
+      // One atomic step: identity claims + one-trial marker + TRIALING subscription commit together or not at all.
+      const outcome = await store.startTrial({
+        tenantId: tenant.id,
+        claimGroups,
+        planId: TRIAL_PLAN_ID,
+        startIso: window.startIso,
+        endIso: window.endIso,
+      });
+      if (outcome.status !== 'STARTED') {
+        const rejection: Record<string, { code: string; error: string }> = {
+          ALREADY_ACTIVE: { code: 'TRIAL_ACTIVE', error: 'A trial is already running for this organisation.' },
+          ALREADY_USED: { code: 'TRIAL_ALREADY_USED', error: 'This organisation has already used its free trial.' },
+          NOT_ELIGIBLE: { code: 'TRIAL_NOT_ELIGIBLE', error: 'This organisation is already on a paid plan.' },
+          CLAIM_CONFLICT: {
+            code: 'TRIAL_ALREADY_USED',
+            error:
+              'A free trial has already been used for this organisation, store or owner account. Choose a paid plan to continue.',
+          },
+        };
+        const r = rejection[outcome.status];
+        res.status(409).json({ error: r.error, code: r.code, requestId: req.requestId });
         return;
       }
-
-      const updated = await store.activateSubscriptionPlan({
-        tenantId: tenant.id,
-        planId: TRIAL_PLAN_ID,
-        billingCycle: 'MONTHLY',
-        status: 'TRIALING',
-        periodStartIso: window.startIso,
-        periodEndIso: window.endIso,
-        graceEndsIso: null,
-        cancelAtPeriodEnd: false,
-        canceledAtIso: null,
-        scheduledPlanId: null,
-        scheduledBillingCycle: null,
-        lastBillingEventAtIso: window.startIso,
-        lastBillingEventType: 'trial.started',
-      });
-      await store.recordAuditLog({
-        tenantId: tenant.id,
-        workspaceId: null,
-        actorUserId: actor.id,
-        actorLabel: actor.email,
-        actorRole: 'OWNER',
-        action: 'billing.trial.started',
-        resourceType: 'subscription',
-        resourceId: updated.id,
-        detail: `14-day ${TRIAL_PLAN_ID} trial started; ends ${window.endIso}`,
-        ipHash: '',
-        requestId: req.requestId || '',
-      });
+      const updated = outcome.subscription;
+      // The trial is already committed; a failed audit write must not turn a started trial into an error.
+      try {
+        await store.recordAuditLog({
+          tenantId: tenant.id,
+          workspaceId: null,
+          actorUserId: actor.id,
+          actorLabel: actor.email,
+          actorRole: 'OWNER',
+          action: 'billing.trial.started',
+          resourceType: 'subscription',
+          resourceId: updated.id,
+          detail: `14-day ${TRIAL_PLAN_ID} trial started; ends ${window.endIso}`,
+          ipHash: '',
+          requestId: req.requestId || '',
+        });
+      } catch (auditErr) {
+        logStructured('warn', 'billing.trial.audit_failed', {
+          requestId: req.requestId,
+          error: auditErr instanceof Error ? auditErr.message : String(auditErr),
+        });
+      }
       const { subscription: nextSub, entitlements } = await store.getSubscriptionAndEntitlements(tenant.id);
       res.status(201).json({
         ok: true,

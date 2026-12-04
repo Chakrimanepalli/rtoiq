@@ -8,10 +8,10 @@ Status: implemented, **not yet executed under vitest/CI** (see `docs/audit/PRELA
 | 14 calendar days, UTC | `buildTrialWindow()` in `server/trial.ts`; start and end stored as UTC ISO in `subscriptions.current_period_start/end` |
 | No credit card, no auto-charge | Trial row has status `TRIALING`, no provider subscription id. Nothing renews; no Razorpay call is made |
 | Full core feature access | Trial plan is `PRO` (`TRIAL_PLAN_ID`) |
-| One trial per organisation | Marker `notices_sent.trial_started` (atomic) **plus** `trial_claims` table of HMAC-hashed keys: tenant id, owner Firebase uid, GSTIN, store host. Any key already held by a different tenant blocks the trial |
+| One trial per organisation | Marker `notices_sent.trial_started` **plus** `trial_claims` table of HMAC-hashed keys: tenant id, owner Firebase uid, GSTIN, store host. Any key already held by a different tenant blocks the trial. Marker, claims and the TRIALING subscription are written in **one database transaction** (`store.startTrial`) |
 | Not email-only | Start requires a **valid GSTIN** in billing profile (format and checksum) or a **connected storefront**; email is never an identity key |
 | Server-side enforcement | `computeEntitlementsSnapshot` treats `TRIALING` as FREE once `current_period_end <= now`, regardless of client or cron timing |
-| No duplicate activation | 409 if already trialing, already used, on a paid plan; concurrent requests resolved by the atomic marker |
+| No duplicate activation | 409 if already trialing, already used, on a paid plan. The tenant's subscription row is locked (`SELECT ... FOR UPDATE`) inside the start transaction, so concurrent requests serialise and exactly one wins |
 | Reminders | Day 7, 12, 14 (sent at 6d, 11d, 13d elapsed), each once, via `notices_sent` idempotency; only the latest due reminder is emailed if the job was down |
 | Day 15 downgrade | `runBillingMaintenance` moves to `FREE/EXPIRED` and sends one "trial ended" email. Lazy downgrade on any read covers cron outages |
 | No data deletion at expiry | No delete path is touched. Free-plan limits apply to new activity; existing data remains and is exportable. Retention per `DATA_RETENTION.md` |
@@ -39,3 +39,25 @@ Status: implemented, **not yet executed under vitest/CI** (see `docs/audit/PRELA
 4. Set `current_period_end` to 6 days ahead on the staging row, run `/api/cron/billing-maintenance` with the secret → day-7 email once; run again → none.
 5. Set `current_period_end` in the past → open dashboard (lazy downgrade to FREE) and run cron → one "ended" email; confirm orders still visible/exportable.
 6. Upgrade through checkout from FREE after expiry → ACTIVE paid.
+
+
+## Atomic start (review of commit 4d6af73, finding 3)
+`POST /api/billing/trial/start` calls `store.startTrial()` once. In Postgres (`server/trialStartPg.ts`) the steps run in a single transaction: lock subscription row, check eligibility, reserve claims (sorted insert so concurrent starts cannot deadlock), switch to TRIALING and write the marker. Any rejection or error rolls everything back, so a failed start can never leave claims reserved or a marker burned. One automatic retry covers deadlock (`40P01`) and serialisation (`40001`) errors. The audit-log write happens after commit and is best-effort. The memory store (tests/dev) restores a snapshot on error.
+
+## Key (`TRIAL_CLAIM_HMAC_KEY`) and rotation (finding 4)
+- Required (>= 32 chars) when `RTOIQ_OPEN_ACCESS=false`; production startup fails without it; at runtime a missing key returns 503 `TRIAL_UNAVAILABLE` and `GET /api/billing/trial` reports `trialsEnabled:false`. There is no hardcoded fallback.
+- New claims are written with the current key. Lookups check the current key, every key in `TRIAL_CLAIM_HMAC_KEY_PREVIOUS`, and `ENCRYPTION_KEY` / `ENCRYPTION_KEY_PREVIOUS` (what `4d6af73` used), so earlier claims keep blocking repeat trials.
+- **Rotate:** (1) generate K2 with `openssl rand -hex 32`; (2) set `TRIAL_CLAIM_HMAC_KEY=K2` and `TRIAL_CLAIM_HMAC_KEY_PREVIOUS=K1[,older...]`; (3) redeploy and run one test start in staging. (4) Keep K1 listed as long as claims written under it should count. Claims are one-way hashes, so they cannot be re-hashed to K2; **removing a previous key silently reopens trials for every identity claimed under it.** Never delete a key you have used.
+- If the key is lost, claims written under it can no longer match; treat that as a reset of the abuse-prevention history and decide deliberately.
+
+## Releasing a claim (support/operator)
+A claim can be wrong (typo'd store host, someone squatting a competitor's public GSTIN). To release it after verifying the real owner: run `TRIAL_CLAIM_HMAC_KEY=... node --experimental-strip-types scripts/dev/hashTrialClaim.mts gstin <GSTIN>`, then in the Supabase SQL editor `DELETE FROM public.trial_claims WHERE claim_key IN (<printed hashes>)`. Record who/when/why in your request register.
+
+## Payments during a trial
+`payment.failed`, `subscription.pending`, `subscription.halted`, `subscription.cancelled/completed` webhooks arriving while a tenant is TRIALING are recorded but leave the trial untouched (no grace window, no early downgrade). A successful payment (`authenticated`, `charged`, `captured`, `order.paid`) replaces the trial as before. Non-trial subscriptions are unchanged.
+
+## Email failures
+Trial reminder and ended emails release their idempotency marker when the provider reports a failed delivery (or the send throws), so the next maintenance run retries; an unconfigured provider is not retried. One tenant's error no longer stops the run (`summary.trial.errors`). Other billing notices keep their original at-most-once behaviour.
+
+## Verification status
+See `docs/audit/COMMIT_REVIEW_4d6af73.md` for the exact commands run and results.
