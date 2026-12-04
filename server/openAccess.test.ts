@@ -300,6 +300,8 @@ describe('Open-Access Hardening: Fail-Closed Config, SSRF, Abuse Controls, Heade
     expect(health.body.openAccessMode).toBeUndefined();
     expect(health.body.webhooksFailClosed).toBeUndefined();
     expect(health.body.env).toBeUndefined();
+    // A fully configured (non-production) app is ready
+    expect((await request(app).get('/api/health/ready').set('Host', 'rtoiq.com')).status).toBe(200);
     const csp = String(health.headers['content-security-policy'] || '');
     expect(csp).toContain("script-src 'self'");
 
@@ -756,6 +758,11 @@ describe('Open-Access Hardening: Fail-Closed Config, SSRF, Abuse Controls, Heade
       const health = await request(app).get('/api/health').set('Host', 'rtoiq.com');
       expect(health.status).toBe(200);
       expect(health.body).toEqual({ ok: true });
+
+      // Readiness reports the incomplete configuration as a visible failure, without naming variables
+      const ready = await request(app).get('/api/health/ready').set('Host', 'rtoiq.com');
+      expect(ready.status).toBe(503);
+      expect(ready.body).toEqual({ ok: false, code: 'CONFIG_INCOMPLETE' });
 
       // Auth checks still enforce 401 when unauthenticated
       await request(app).post('/api/auth/session').expect(401);

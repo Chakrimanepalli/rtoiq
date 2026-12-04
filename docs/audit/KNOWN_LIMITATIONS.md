@@ -7,7 +7,7 @@ Read with `FINAL_PRELAUNCH_AUDIT.md`. Each item says what is true, who it affect
 |---|---|---|---|
 | V1 | `npm ci`, lint, vitest, build and smoke were **never run** on this branch (no npm registry in the audit sandbox) | Breakages in lint/build/new tests undetected | Run CI before merge (gate) |
 | V1b | CI never got past the Gitleaks step: a token-permission error on PRs (fixed in `ci.yml`) and a real `generic-api-key` hit on test fixtures (fixed + `.gitleaksignore`, see audit F15). Neither fix has run on GitHub yet | CI red or unproven | Re-run CI; check Gitleaks passes and that `npm ci`/lint/test/build actually execute |
-| V2 | HTTP routes, auth/OWNER checks, billing UI, `/api/health` 503 and cron authentication were not exercised | Route-level regressions possible | Staging plan T1–T14, L1–L2 |
+| V2 | HTTP routes, auth/OWNER checks, billing UI, `/api/health/ready` 503 and cron authentication were not exercised | Route-level regressions possible | Staging plan T1–T14, L1–L2 |
 | V3 | Real Razorpay (test or live), real email delivery, Vercel crons and the GitHub worker workflow were not run | Integration behaviour unproven | Staging plan B*, L*, W* |
 | V4 | Cross-tenant tests were run at **DB** level only | A missing `tenantId` filter in app code would not be caught | Staging T12; code-review rule |
 | V5 | Postgres claim query for webhooks was read, not run with concurrent workers | Concurrency edge cases untested | Staging W7, W8 |
@@ -29,7 +29,7 @@ Read with `FINAL_PRELAUNCH_AUDIT.md`. Each item says what is true, who it affect
 | O2 | Sequential processing: capacity is roughly (events per second) × (budget seconds) per trigger | Backlog under bursts | Tune `WEBHOOK_WORKER_BATCH_LIMIT`/`BUDGET_MS`; measure in W4 |
 | O3 | A process crash mid-job does not advance the retry counter | A crash-inducing payload could repeat | Dead-letter alerting (beta plan) |
 | O4 | No automatic alert on dead-letter growth, failed emails or cron failure | Silent failures | Uptime monitor on `/api/health`, Sentry, weekly review |
-| O5 | `assertProductionStartupConfig` runs in tests; at runtime a missing variable shows in `/api/health` (503) and logs rather than refusing to boot | App could serve traffic while misconfigured | External uptime monitor; Docker health check marks container unhealthy |
+| O5 | `assertProductionStartupConfig` runs in tests; at runtime a missing variable is named in startup logs, makes `/api/health/ready` return 503 and makes cron routes return 503, rather than refusing to boot | App could serve traffic while misconfigured | External uptime monitor; Docker health check marks container unhealthy |
 | O6 | Vercel Hobby cron/function limits | Billing reminders and worker may be limited | Check plan; upgrade if needed |
 | O7 | Backups: provider-level backups/PITR depend on your Supabase plan; the in-app backup feature was not exercised; restore was proven only with `pg_dump`/`pg_restore` | Recovery objectives unproven | Staging D1 and a documented restore drill |
 | O8 | Runtime DB role is the owner (RLS bypassed); isolation depends on application scoping | See audit F10 | Code review; consider a non-owner API role later |

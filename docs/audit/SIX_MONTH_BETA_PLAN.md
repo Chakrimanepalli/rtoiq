@@ -11,7 +11,7 @@
 | Day | Task | Where |
 |---|---|---|
 | Mon | Open `kpi_trial_funnel`, `kpi_subscription_status`, `kpi_tenant_usage_monthly`, `kpi_order_outcomes_by_tenant` (Supabase SQL editor, owner role only); record the numbers in a sheet | `docs/KPI_DASHBOARD_REQUIREMENTS.md` |
-| Mon | Health: `/api/health` 200 over the past 7 days; scheduled-job run history (GitHub Actions, Vercel); email delivery failures | |
+| Mon | Health: `/api/health/ready` 200 over the past 7 days; scheduled-job run history (GitHub Actions, Vercel); email delivery failures | |
 | Wed | Dead-letter list and failed webhook events; clear or fix root causes | `/api/integrations/dead-letter` |
 | Wed | Support inbox and feedback calls (2 merchants/week) | |
 | Fri | Review audit log for unusual activity (role changes, exports, deletions); review trial-claim conflicts (blocked repeat trials) | |

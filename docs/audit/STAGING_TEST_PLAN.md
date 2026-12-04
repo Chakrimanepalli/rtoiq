@@ -11,7 +11,7 @@ Legend: ☐ not run · ✅ pass · ❌ fail (open a defect) · Environment value
 | P1 | CI on branch `prelaunch/final-audit`: `npm ci`, `npm run lint`, `npm test`, `npm run build` all green (record the run URL) | **gate** |
 | P2 | Check migration history, then apply the 13 migrations in filename order on the staging DB. `select version, name from supabase_migrations.schema_migrations order by 1;` — confirm `202611290003_security_hardening` is applied (see audit F1), `202612040001..0003` applied | **gate** |
 | P3 | Run `scripts/dev/trialDbCheck.mts` against a **scratch copy** of the staging schema (it truncates `trial_claims`/`trial_events`: never against a database with real data) | gate |
-| P4 | Set env vars; `GET /api/health` returns **200**. Then unset `CRON_SECRET` on a throwaway deploy and confirm **503 `CONFIG_INCOMPLETE`** naming only the variable | **gate** |
+| P4 | Set env vars; `GET /api/health` and `GET /api/health/ready` return **200**. Then unset `CRON_SECRET` on a throwaway deploy and confirm `/api/health` stays 200 while `/api/health/ready` returns **503 `CONFIG_INCOMPLETE`** (no variable names in the body; they are in the logs) | **gate** |
 | P5 | Run `npm run smoke` with `BASE_URL=<staging>` | gate |
 
 ## 1. Real driver and HTTP routes (things the sandbox could not run)

@@ -95,11 +95,12 @@ describe('14-day free trial lifecycle', () => {
   it('pure helpers: 14-day UTC window, reminder schedule, store host normalisation, hashed claim keys', () => {
     const w = buildTrialWindow(Date.parse('2026-12-10T00:00:00Z'));
     expect(w.endIso).toBe('2026-12-24T00:00:00.000Z');
-    const sub: any = { noticesSent: {} };
+    const sub: any = { currentPeriodStart: w.startIso, currentPeriodEnd: w.endIso };
     const start = Date.parse(w.startIso);
     expect(dueTrialReminders(sub, start + DAY).length).toBe(0);
     expect(dueTrialReminders(sub, start + 7 * DAY).length).toBe(1);
     expect(dueTrialReminders(sub, start + 13 * DAY).length).toBe(3);
+    expect(dueTrialReminders(sub, start + 14 * DAY).length).toBe(0); // trial over: no reminders
     expect(normaliseStoreHost('https://www.My-Shop.myshopify.com/admin')).toBe('my-shop.myshopify.com');
     const k = hashTrialClaimKey('gstin', GSTIN);
     expect(k).not.toContain(GSTIN);

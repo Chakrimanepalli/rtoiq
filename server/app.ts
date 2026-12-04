@@ -813,6 +813,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         });
       }
     }
+    // Liveness only: always 200 while the process serves requests (Docker HEALTHCHECK and serverless boot rely on
+    // this; a 503 here would restart-loop containers). Configuration problems are reported by /api/health/ready.
+    res.status(200).json({ ok: true });
+  });
+
+  // Readiness: 503 CONFIG_INCOMPLETE while required production variables are missing. Names are logged at startup,
+  // never returned here. Point the external uptime monitor at this path.
+  app.get('/api/health/ready', (_req: Request, res: Response) => {
     if (missingRequiredAtStartup.length > 0) {
       res.status(503).json({ ok: false, code: 'CONFIG_INCOMPLETE' });
       return;

@@ -6,15 +6,15 @@ For use on the **launch day change window**. This audit changed no environment v
 
 | Variable | Rule | Gate behaviour if wrong |
 |---|---|---|
-| `RTOIQ_OPEN_ACCESS` | `false` for commercial mode (`true` turns billing and trials off) | health 503 if not a valid boolean |
+| `RTOIQ_OPEN_ACCESS` | `false` for commercial mode (`true` turns billing and trials off) | `/api/health/ready` 503 if not a valid boolean |
 | `APP_ENV`, `NODE_ENV` | `production` | |
-| `PUBLIC_APP_URL` | `https://…` | health 503 |
-| `CORS_ALLOWED_ORIGINS` | explicit list, https only | health 503 |
-| `DATABASE_URL` (+ `DATABASE_SSL`) | production Postgres, TLS on | health 503 |
-| `ENCRYPTION_KEY` | 32-byte hex/base64; `ENCRYPTION_KEY_PREVIOUS` kept after rotation | health 503 |
-| `CRON_SECRET` | **≥ 32 random chars**; identical in Vercel and in GitHub secret `CRON_SECRET` | health 503 `CONFIG_INCOMPLETE`; all cron routes 503 |
-| `TRIAL_CLAIM_HMAC_KEY` | **≥ 32 random chars, dedicated** (do not reuse `ENCRYPTION_KEY`); back it up offline | health 503; trials disabled (503 `TRIAL_UNAVAILABLE`) |
-| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | service account | health 503 |
+| `PUBLIC_APP_URL` | `https://…` | `/api/health/ready` 503 |
+| `CORS_ALLOWED_ORIGINS` | explicit list, https only | `/api/health/ready` 503 |
+| `DATABASE_URL` (+ `DATABASE_SSL`) | production Postgres, TLS on | `/api/health/ready` 503 |
+| `ENCRYPTION_KEY` | 32-byte hex/base64; `ENCRYPTION_KEY_PREVIOUS` kept after rotation | `/api/health/ready` 503 |
+| `CRON_SECRET` | **≥ 32 random chars**; identical in Vercel and in GitHub secret `CRON_SECRET` | `/api/health/ready` 503 `CONFIG_INCOMPLETE`; all cron routes 503 |
+| `TRIAL_CLAIM_HMAC_KEY` | **≥ 32 random chars, dedicated** (do not reuse `ENCRYPTION_KEY`); back it up offline | `/api/health/ready` 503; trials disabled (503 `TRIAL_UNAVAILABLE`) |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | service account | `/api/health/ready` 503 |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | **live** keys only on launch; test keys everywhere else | billing unavailable |
 | `RAZORPAY_PLAN_*` | plan ids for Pro/Business (monthly/annual) | checkout fails for that plan |
 | `SELLER_LEGAL_NAME`, `SELLER_ADDRESS`, `SELLER_GSTIN`, `SELLER_STATE_CODE` | registered entity details printed on GST invoices (confirm with your CA) | invoices wrong |
@@ -63,10 +63,10 @@ Vercel Hobby plans limit cron frequency and function duration; confirm your plan
 
 ## F. Verification after setting variables (no production data changed)
 
-1. `GET /api/health` → 200.
+1. `GET /api/health` → 200 (liveness) and `GET /api/health/ready` → 200 (configuration complete).
 2. `GET /api/cron/billing-maintenance` with a wrong secret → 401 (not 503).
 3. `npm run smoke` with `BASE_URL=https://rtoiq.com`.
-4. External uptime monitor on `/api/health`, alerting to a phone.
+4. External uptime monitor on `/api/health/ready`, alerting to a phone.
 
 ## G. Secrets hygiene
 
