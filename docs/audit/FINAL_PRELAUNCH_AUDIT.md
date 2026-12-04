@@ -13,7 +13,7 @@ No defect found by this audit is left unfixed that would block *staging*. Mergin
 
 **Must happen before merging to `main`** (all must be true):
 
-1. `npm ci`, `npm run lint`, `npm test`, `npm run build` all pass on a machine with npm registry access (GitHub Actions on this branch is enough). I could not run them. Expect to fix small things the sandbox could not see (see 3.2).
+1. CI is green on this branch: the Gitleaks step (F15; decide on the Firebase key) then `npm ci`, `npm run lint`, `npm test`, `npm run build` (GitHub Actions is enough). I could not run them. Expect to fix small things the sandbox could not see (see 3.2).
 2. Migrations are applied to a **staging** database in filename order (13 files, ending `202612040003_trial_events.sql`) and the staging migration history is checked for the renamed file (section 4, F1).
 3. `docs/audit/STAGING_TEST_PLAN.md` is executed on staging and every row is recorded pass/fail, in particular the items marked **gate**.
 4. Staging env vars match `docs/audit/PRODUCTION_ENV_CHECKLIST.md`, including `CRON_SECRET` (≥ 32 chars) and `TRIAL_CLAIM_HMAC_KEY` (≥ 32 chars).
@@ -187,6 +187,14 @@ Severity scale: **Critical** (data loss/security breach/legal exposure certain),
 - **Evidence (code read):** Firebase ID-token verification with optional revocation check (`FIREBASE_AUTH_CHECK_REVOKED`) and a per-user `revokedBefore` cut-off; MFA enforceable per tenant (`requireMfa`); App Check optional; general, auth, checkout, email and webhook rate limiters backed by a shared (Postgres) driver, configurable by env; helmet with CSP and HSTS in production; 31 audit-log call sites in `app.ts`; trial start is `OWNER`-only.
 - **Test performed:** read-only review; no HTTP tests (no packages).
 - **Remaining risk:** **password policy is controlled in the Firebase console, not in this repo — not verified here.** Confirm minimum length, email-verification enforcement and MFA enrolment there. Confirm `FIREBASE_AUTH_CHECK_REVOKED` is set deliberately for commercial mode. Rate-limit values are defaults; tune from beta data.
+
+### F15 — CI job 145177572564 failed: Gitleaks `Resource not accessible by integration`
+- **Severity:** High as a gate (the secret scan, and every step after it in the job, never ran).
+- **Evidence:** `.github/workflows/ci.yml` had no `permissions:` block, so `GITHUB_TOKEN` used the repository default (restricted). `gitleaks/gitleaks-action@v2` lists the pull request's commits through the API and received HTTP 403. The log shows an API `HttpError`, not a scan result.
+- **Fix applied:** workflow-level `permissions: contents: read, pull-requests: read` and `GITLEAKS_ENABLE_COMMENTS: 'false'`. Least privilege: no write scope is granted, and comments (the only write the action does) are off. YAML validated by parsing.
+- **Test performed:** YAML parse only. The workflow itself **has not run**; that needs GitHub.
+- **Test result:** parses; effect unverified until the next CI run.
+- **Remaining risk — likely next failure:** once the API call works, Gitleaks scans all history (`fetch-depth: 0`) and will probably flag the Firebase web API key in `firebase-applet-config.json` (first committed in `03a42e0`, still in `HEAD`). A pattern scan of all 18 commits found that key and nothing else secret-shaped (no live Razorpay, Stripe, GitHub, AWS, Resend or private-key material). This is audit finding F-10: Firebase web keys are public by design and `phase1.secrets.test.ts` expects the file, but `docs/QA_AUDIT_REPORT.md` (S1-KEY) says it should be empty, and the key is in history either way. **Owner decision needed, I did not weaken the scanner:** (a) restrict the key in Google Cloud Console to your domains and the Identity Toolkit API, then add a narrow `.gitleaks.toml` allowlist for that one file; or (b) rotate it per `docs/SECRET_ROTATION.md`, empty the file and update the test to read env only.
 
 ## 5. Reviewed against the Phase 4 list
 
