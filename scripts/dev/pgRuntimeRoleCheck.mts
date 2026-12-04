@@ -30,7 +30,10 @@ async function flows(role: string, url: string, ownerStore: any) {
   let A: any, B: any;
   await step('F01 signup: upsertUserFromAuth (A)', async () => { A = await mk('a'); if (!A.tenant.id) throw new Error('no tenant'); });
   await step('F01 signup: upsertUserFromAuth (B)', async () => { B = await mk('b'); });
-  if (!A || !B) { await pool.end(); return; }
+  // If signup is blocked for this role, seed the same fixtures as the owner so every other check still runs.
+  const mkOwner = (n: string) => ownerStore.upsertUserFromAuth({ firebaseUid: `fb-${tag}-${role}-${n}`, email: `${n}-${tag}-${role}@example.test`, emailVerified: true, displayName: n, mfaEnrolled: false });
+  if (!A) A = await mkOwner('a');
+  if (!B) B = await mkOwner('b');
   await step('F02 login: getUserByFirebaseUid', async () => { const u = await store.getUserByFirebaseUid(`fb-${tag}-${role}-a`); if (!u) throw new Error('user not found (returns null)'); });
   await step('F03 getUserById', async () => { if (!(await store.getUserById(A.user.id))) throw new Error('null'); });
   await step('F04 getTenantMembership', async () => { if (!(await store.getTenantMembership(A.tenant.id, A.user.id))) throw new Error('null'); });
@@ -61,7 +64,13 @@ async function flows(role: string, url: string, ownerStore: any) {
   await step('F11 getSubscriptionAndEntitlements', async () => { await store.getSubscriptionAndEntitlements(A.tenant.id); });
   await step('F12 listAllSubscriptions (billing cron)', async () => { await store.listAllSubscriptions(); });
   await step('F13 purgeRetentionAndSoftDeleted (retention cron)', async () => { await store.purgeRetentionAndSoftDeleted(); });
-  await step('F14 recordAuditLog', async () => { await store.recordAuditLog({ tenantId: A.tenant.id, actorUserId: A.user.id, action: 'test', resourceType: 'x', resourceId: 'y', ip: '', userAgent: '', metadata: {} } as any); });
+  await step('F14 recordAuditLog', async () => { await store.recordAuditLog({ tenantId: A.tenant.id, workspaceId: null, actorUserId: A.user.id, actorLabel: 'tester', actorRole: 'OWNER', action: 'test', resourceType: 'x', resourceId: 'y', detail: '', ipHash: '', requestId: 'r' }); });
+  await step('F17 startTrial (trial_claims + trial_events writes)', async () => {
+    const now = Date.now();
+    const out = await store.startTrial({ tenantId: A.tenant.id, claimGroups: [[`k-${tag}-${role}-t`], [`k-${tag}-${role}-o`]], planId: 'PRO', startIso: new Date(now).toISOString(), endIso: new Date(now + 14 * 864e5).toISOString() } as any);
+    if (out.status !== 'STARTED') throw new Error(`status ${out.status}`);
+  });
+  await step('F18 purgeTrialRecords (opt-in retention)', async () => { await store.purgeTrialRecords({ claimRetentionDays: 365, eventRetentionDays: 730 }); });
   await step('F15 exportUserAccountData', async () => { if (!(await store.exportUserAccountData(A.user.id))) throw new Error('null'); });
 
   // ---- tenant isolation at the database level (raw SQL, A's tenant context set like withTenantTx does) ----
@@ -82,9 +91,9 @@ async function flows(role: string, url: string, ownerStore: any) {
   }
   await step('I02 no tenant context sees 0 backups', async () => { const r = await inCtx(null, 'SELECT count(*)::int n FROM public.backups'); if (r.rows[0].n !== 0) throw new Error(`visible: ${r.rows[0].n}`); });
   await step('I03 A-context cannot INSERT a row for tenant B', async () => {
-    let blocked = false;
-    try { await inCtx(A.tenant.id, `INSERT INTO public.audit_logs (tenant_id, action, resource_type) VALUES ($1,'x','y')`, [B.tenant.id]); } catch { blocked = true; }
-    if (!blocked) throw new Error('insert for another tenant succeeded');
+    let blocked = false; let why = '';
+    try { await inCtx(A.tenant.id, `INSERT INTO public.audit_logs (tenant_id, actor_label, actor_role, action, resource_type, resource_id, detail, ip_hash, request_id) VALUES ($1,'t','OWNER','x','y','z','','','r')`, [B.tenant.id]); } catch (e: any) { blocked = /row-level security/i.test(e.message); why = e.message; }
+    if (!blocked) throw new Error(`insert for another tenant not blocked by RLS (${why || 'succeeded'})`);
   });
   await step('I04 A-context cannot UPDATE tenant B rows', async () => { const r = await inCtx(A.tenant.id, `UPDATE public.backups SET store_name='hacked' WHERE tenant_id=$1`, [B.tenant.id]); if (r.rowCount !== 0) throw new Error(`updated ${r.rowCount}`); });
   await step('I05 A-context cannot DELETE tenant B rows', async () => { const r = await inCtx(A.tenant.id, `DELETE FROM public.integrations WHERE tenant_id=$1`, [B.tenant.id]); if (r.rowCount !== 0) throw new Error(`deleted ${r.rowCount}`); });

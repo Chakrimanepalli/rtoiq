@@ -459,6 +459,32 @@ export class PostgresSaasDataStore implements SaasDataStore {
     };
   }
 
+  async purgeTrialRecords(
+    input: { claimRetentionDays: number | null; eventRetentionDays: number | null },
+    nowInput: Date = new Date()
+  ): Promise<{ claimsPurged: number; eventsPurged: number }> {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    let claimsPurged = 0;
+    let eventsPurged = 0;
+    if (input.claimRetentionDays) {
+      const cutoff = new Date(nowInput.getTime() - input.claimRetentionDays * DAY_MS).toISOString();
+      // Only claims whose organisation no longer exists: a live account keeps its own claims.
+      const r = await this.pool.query(
+        `DELETE FROM public.trial_claims c
+         WHERE c.claimed_at < $1::timestamptz
+           AND NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = c.tenant_id)`,
+        [cutoff]
+      );
+      claimsPurged = r.rowCount || 0;
+    }
+    if (input.eventRetentionDays) {
+      const cutoff = new Date(nowInput.getTime() - input.eventRetentionDays * DAY_MS).toISOString();
+      const r = await this.pool.query('DELETE FROM public.trial_events WHERE occurred_at < $1::timestamptz', [cutoff]);
+      eventsPurged = r.rowCount || 0;
+    }
+    return { claimsPurged, eventsPurged };
+  }
+
   async purgeRetentionAndSoftDeleted(nowInput: Date = new Date()): Promise<RetentionPurgeSummary> {
     const ranAt = nowInput.toISOString();
     let expiredBackupsPurged = 0;
