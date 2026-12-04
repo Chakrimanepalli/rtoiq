@@ -96,6 +96,14 @@ jobs:
         run: |
           export APP_URL="postgres://rtoiq_app:${APP_PW}@127.0.0.1:5432/rto_restored"
           node --experimental-strip-types scripts/dev/pgRuntimeRoleCheck.mts | tail -45
+      - name: EXPERIMENT - same check after the proposed SECURITY DEFINER helper fix (scratch DB only)
+        continue-on-error: true
+        env:
+          ADMIN_URL: postgres://postgres@127.0.0.1:5432/rto_ci
+        run: |
+          psql -d rto_ci -v ON_ERROR_STOP=1 -f supabase/roles/proposed_rls_helper_fix.sql
+          export APP_URL="postgres://rtoiq_app:${APP_PW}@127.0.0.1:5432/rto_ci"
+          node --experimental-strip-types scripts/dev/pgRuntimeRoleCheck.mts | awk '/^\| check/{n++} n==1{print}' | grep -E "^\| (check|---|I0|F)" | sed 's/ | / | /g'
       - name: Retention check (if present)
         continue-on-error: true
         run: |
