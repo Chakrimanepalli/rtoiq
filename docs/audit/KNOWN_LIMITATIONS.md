@@ -6,7 +6,7 @@ Read with `FINAL_PRELAUNCH_AUDIT.md`. Each item says what is true, who it affect
 | # | Limitation | Impact | Action |
 |---|---|---|---|
 | V1 | `npm ci`, lint, vitest, build and smoke were **never run** on this branch (no npm registry in the audit sandbox) | Breakages in lint/build/new tests undetected | Run CI before merge (gate) |
-| V1b | CI never got past the Gitleaks step: a token-permission error on PRs (fixed in `ci.yml`) and a real `generic-api-key` hit on test fixtures (fixed + `.gitleaksignore`, see audit F15). Neither fix has run on GitHub yet | CI red or unproven | Re-run CI; check Gitleaks passes and that `npm ci`/lint/test/build actually execute |
+| V1b | `audit:prod` fails on 2 high advisories (`dompurify`, `websocket-driver`), pre-existing and not touched by this PR; fix needs `npm audit fix` with registry access (audit F17). Gitleaks, `npm ci`, lint, tests and build pass in CI | CI job red | Update dependencies, re-run CI |
 | V2 | HTTP routes, auth/OWNER checks, billing UI, `/api/health/ready` 503 and cron authentication were not exercised | Route-level regressions possible | Staging plan T1–T14, L1–L2 |
 | V3 | Real Razorpay (test or live), real email delivery, Vercel crons and the GitHub worker workflow were not run | Integration behaviour unproven | Staging plan B*, L*, W* |
 | V4 | Cross-tenant tests were run at **DB** level only | A missing `tenantId` filter in app code would not be caught | Staging T12; code-review rule |

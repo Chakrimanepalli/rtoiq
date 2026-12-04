@@ -4,26 +4,30 @@
 - **Branch audited:** `prelaunch/final-audit` (created from `fix/trial-review-4d6af73`, which was at `3c9646f`). `main` was not touched. Nothing was deployed. No production migration, production data or production environment variable was used or changed.
 - **Auditor:** Claude (automated review and testing in an isolated sandbox)
 
-## 1. Decision
+## 1. Decision (updated after the first real CI runs, 2026-12-04 evening)
 
-> ## CONDITIONAL GO — for deployment to a **staging** environment only.
-> ## NOT cleared to merge into `main` or to launch to merchants yet.
+> ## REQUEST CHANGES — do not merge yet.
+> One required CI step is still red. Everything else that was asked for has actually executed and passed.
 
-No defect found by this audit is left unfixed that would block *staging*. Merging and launching are blocked by one hard gate and a short list of conditions, because the project's own CI gates could not be run here (section 3). Claiming readiness without them would break the rule "do not claim a test passed unless it actually ran".
+| Gate | Result on head `c2e53e1` (CI run 47376372092) |
+|---|---|
+| Gitleaks | **Executed, passed** |
+| `npm ci` | **Executed, passed** |
+| `npm run lint` (`tsc --noEmit`) | **Executed, passed** |
+| `npm test` | **Executed, passed: 34 files, 168 of 168 tests** |
+| `npm run build` | **Executed, passed** |
+| `npm run audit:prod` (`npm audit --omit=dev --audit-level=high`) | **Executed, FAILED:** 2 high-severity advisories (`dompurify 3.4.18`, `websocket-driver 0.8.0`). Neither dependency file is touched by this PR (diff of `package.json`/`package-lock.json` vs `main` is empty), so these advisories pre-date it. |
 
-**Must happen before merging to `main`** (all must be true):
+This is a **REQUEST CHANGES**, not a NO-GO: no unfixed defect in the application code or migrations was found. The one blocker is a dependency update that could not be made in the audit sandbox (no npm registry).
 
-1. CI is green on this branch: the Gitleaks step (F15; decide on the Firebase key) then `npm ci`, `npm run lint`, `npm test`, `npm run build` (GitHub Actions is enough). I could not run them. Expect to fix small things the sandbox could not see (see 3.2).
-2. Migrations are applied to a **staging** database in filename order (13 files, ending `202612040003_trial_events.sql`) and the staging migration history is checked for the renamed file (section 4, F1).
-3. `docs/audit/STAGING_TEST_PLAN.md` is executed on staging and every row is recorded pass/fail, in particular the items marked **gate**.
-4. Staging env vars match `docs/audit/PRODUCTION_ENV_CHECKLIST.md`, including `CRON_SECRET` (≥ 32 chars) and `TRIAL_CLAIM_HMAC_KEY` (≥ 32 chars).
+**Before this can become APPROVE:**
+1. Update the two vulnerable packages with `npm audit fix` (both are within their declared semver ranges, so the lockfile changes only), commit on a branch with registry access, and see `audit:prod` pass. Do not hand-edit `package-lock.json`.
+2. CI on the PR is fully green (every step `success`, none `skipped`).
+3. You accept or reject `.gitleaksignore` (section 7.2).
+4. You confirm the Firebase web key is restricted in Google Cloud Console (section 7.5). I could not verify it.
+5. The staging steps in `STAGING_TEST_PLAN.md` marked **gate** are done (Postgres driver, Razorpay test mode, email and the real schedulers are still unexercised by any automated run).
 
-**Must happen before launching to real merchants:**
-
-5. Items 1–4 on the production-equivalent configuration, with `/api/health` returning 200 and an uptime monitor on it.
-6. Qualified Indian legal counsel reviews `src/legal/*.md` (they carry a visible DRAFT banner now) and the points in `docs/LEGAL_REVIEW_CHECKLIST.md`; privacy policy discloses retained trial-abuse and KPI records (F6, F13).
-7. Razorpay **test-mode** trial → upgrade, failed payment and abandoned payment flows have been run on staging (never charge real merchants to test).
-8. A scheduler that actually runs `/api/cron/webhook-worker` at least every 5 minutes is confirmed on the chosen host (F7).
+**Merging to `main` and launching to merchants remain separate decisions** with the conditions in the earlier version of this report (section 6 and `PRODUCTION_ENV_CHECKLIST.md`).
 
 ## 2. What changed on this branch
 
@@ -32,7 +36,7 @@ No defect found by this audit is left unfixed that would block *staging*. Mergin
 | Migrations | Duplicate version `202611290001` resolved by renaming `…security_hardening.sql` → `202611290003_…` (content unchanged). New `202612040003_trial_events.sql`. `202612040002_kpi_views.sql` made re-runnable (`DROP VIEW IF EXISTS` before create). |
 | Trial identity | Start now requires a **proven storefront** (authenticated sync). GSTIN became a **soft** claim that can no longer block anyone. Proof (`lastSyncedAt`) is cleared when store host or credentials change. |
 | Trial records | `trial_events` written in the same transaction as the trial start; `kpi_trial_funnel` rebuilt on it so cohorts survive organisation deletion. |
-| Config safety | `CRON_SECRET` required (≥ 32) in every production mode; `/api/health` returns 503 `CONFIG_INCOMPLETE` when required vars are missing; `TRIAL_CLAIM_HMAC_KEY` mandatory in commercial mode. |
+| Config safety | `CRON_SECRET` required (≥ 32) in every production mode; `/api/health/ready` returns 503 `CONFIG_INCOMPLETE` when required vars are missing (`/api/health` stays a 200 liveness probe); `TRIAL_CLAIM_HMAC_KEY` mandatory in commercial mode. |
 | Webhook worker | Failure bookkeeping can no longer abort the rest of a batch; new bounded `drainWebhookQueue` used by the cron endpoint; `WEBHOOK_WORKER_BATCH_LIMIT`, `WEBHOOK_WORKER_BUDGET_MS`. |
 | Legal | Visible DRAFT banner on all six `src/legal/*.md` files (HTML marker kept). No compliance claim was added. |
 | Tests/tools | `server/migrations.test.ts`, `server/webhookDrain.test.ts`, updated `trial.lifecycle.test.ts` and `openAccess.test.ts`; plain-Node harnesses under `scripts/dev/`. |
@@ -56,21 +60,19 @@ No defect found by this audit is left unfixed that would block *staging*. Mergin
 | 11 | **Account deletion / retention (DB level)**: deleting tenant A removed its orders, audit rows and subscription, left tenant B intact, **kept** `trial_claims` and `trial_events`, KPI cohort unchanged | Pass |
 | 12 | `tsc --noEmit` on the project, filtered to the files I changed, ignoring errors caused by uninstalled packages | No semantic errors in changed files. **Not a substitute for lint.** |
 
-### 3.2 What did NOT run — exact reasons
+### 3.2 What ran in GitHub Actions (PR #2, run 47376372092, commit `c2e53e1`)
+
+Gitleaks, `npm ci`, environment-schema validation, `tsc` lint, vitest (34 files, 168 tests, in-memory store, supertest HTTP routes) and `vite build` all executed and passed. `audit:prod` executed and failed (section 1). The first CI run on this PR (47375996023) failed two tests; both are fixed (F16).
+
+### 3.3 What still has NOT run
 
 | Check | Status | Reason |
 |---|---|---|
-| `npm ci` | **FAILED** | `getaddrinfo ENOTFOUND registry.npmjs.org` (sandbox has no npm registry access). Also printed "Exit handler never called". |
-| `npm run lint` | **NOT RUN** | Needs `npm ci`. `tsc` without installed type packages is not equivalent and is not reported as a pass. |
-| `npm test` (vitest, incl. the new `migrations.test.ts`, `webhookDrain.test.ts`, updated `trial.lifecycle.test.ts`, `openAccess.test.ts`) | **NOT RUN** | Needs `npm ci`. The new/changed vitest files have never executed. The plain-Node harnesses mirror their logic, but a harness pass is not a vitest pass. |
-| `npm run build` | **NOT RUN** | Needs `npm ci` (vite, React). |
-| `npm run smoke` | **NOT RUN** | Needs a deployed URL. |
-| Real HTTP routes through Express, auth/OWNER permission checks, billing UI | **NOT RUN** | Express/supertest/Firebase packages unavailable. The OWNER guard on trial start was read in code, not exercised. |
-| `/api/health` 503 path, cron HTTP authentication (401/503) | **NOT RUN over HTTP** | Same. Validator logic ran; the route itself did not. |
-| Successful payment conversion, failed/abandoned payments with real Razorpay | **NOT RUN against Razorpay** | Only simulated webhook payloads in the in-memory harness; a PDF-invoice dependency was stubbed. |
-| Email delivery (Resend) | **NOT RUN** | Retry behaviour tested with an injected failing sender only. |
-| Vercel scheduled jobs, GitHub webhook-worker workflow | **NOT RUN** | No deployment. |
-| App-level backup feature, full `DELETE /api/account` flow, buyer data export | **NOT RUN** | Needs the app. DB-level equivalents ran (rows 10–11). |
+| Real PostgreSQL driver (`pg` pool), RLS through the app, concurrent webhook workers against Postgres | **NOT RUN** | CI uses the in-memory store. The Postgres paths were exercised only by my plain-Node harness against a scratch PostgreSQL 16 (section 3.1). |
+| `npm run smoke` against a deployment | **NOT RUN** | No deployment (by instruction). |
+| Billing UI in a browser, Razorpay test or live, real email delivery | **NOT RUN** | Needs staging. |
+| Vercel cron and the GitHub `scheduled-jobs.yml` worker | **NOT RUN** | The workflow file triggers only on a schedule/dispatch; needs `APP_URL` and `CRON_SECRET` secrets and a deployment. |
+| App-level backup feature, full `DELETE /api/account` flow, buyer data export | **NOT RUN** | DB-level equivalents ran (3.1 rows 10–11). |
 
 ## 4. Findings
 
@@ -82,7 +84,7 @@ Severity scale: **Critical** (data loss/security breach/legal exposure certain),
 - **Fix applied:** `git mv` of `security_hardening` to `202611290003_security_hardening.sql`; doc references updated; `server/migrations.test.ts` asserts unique, sorted, correctly named versions. Content untouched; it only depends on tables from earlier files.
 - **Test performed:** applied on clean PG 16 with the file in the old and new position and compared `pg_dump` schemas; checked uniqueness (`ls | cut -c1-12 | sort | uniq -d` = 0); re-applied the file on a populated DB.
 - **Test result:** schemas identical; 0 duplicates; re-apply OK. `migrations.test.ts` itself not run (no vitest).
-- **Remaining risk:** an environment that already recorded `202611290001` for the *other* file may or may not have run `security_hardening` (history tables keep one row per version). **Before staging:** run `select version, name from supabase_migrations.schema_migrations order by 1;` and, if `security_hardening` was never applied, apply it. Because it is re-runnable, applying it twice is safe.
+- **Remaining risk:** resolved by evidence, see section 7.3. No new migration and no history change are needed.
 
 ### F1b — `202612040002_kpi_views.sql` not re-runnable after `…0003`
 - **Severity:** Low.
@@ -109,11 +111,11 @@ Severity scale: **Critical** (data loss/security breach/legal exposure certain),
 
 ### F4 — Missing `CRON_SECRET` silently disabled all scheduled jobs
 - **Severity:** High (billing reminders, trial downgrade, retention purge and webhook worker would simply never run; every cron route answered 503 into the void).
-- **Evidence:** `requireCronSecret` returns 503 when unset; `/api/health` used to return 200 regardless.
-- **Fix applied:** `CRON_SECRET` (≥ 32) required in every production mode; `/api/health` returns 503 `CONFIG_INCOMPLETE` listing the *names* (never values) of missing variables; `scripts/checkEnv.ts` updated.
-- **Test performed:** executed the validator; asserted the startup assertion in code.
-- **Test result:** validator pass. HTTP behaviour of `/api/health` **not exercised**.
-- **Remaining risk:** the Docker `HEALTHCHECK` calls `/api/health`, so an incomplete config now marks the container **unhealthy** (intended, but an orchestrator may restart-loop it; it will not serve traffic correctly anyway). Vercel does not use the endpoint, so add an external uptime monitor on it. `assertProductionStartupConfig` is only enforced in tests; at runtime a missing value is reported by health and logs, not by refusing to boot.
+- **Evidence:** `requireCronSecret` returns 503 when unset; `/api/health` used to return 200 regardless (and still does, deliberately).
+- **Fix applied:** `CRON_SECRET` (≥ 32) required in every production mode. Missing variables are named in startup logs (an existing test asserts this), cron routes answer 503 (so the scheduler's `curl --fail` run goes red), and a new `GET /api/health/ready` returns 503 `{ok:false, code:'CONFIG_INCOMPLETE'}` (no names in the body). `/api/health` itself stays a 200 liveness probe. My first version made `/api/health` return 503; two existing tests and the Docker `HEALTHCHECK` depend on 200, and CI caught it (F16). `scripts/checkEnv.ts` updated.
+- **Test performed:** executed the validator locally; vitest in CI exercises `/api/health` (200 with missing variables) and `/api/health/ready` (503 with missing production variables, 200 when configured) and cron 401/503 behaviour over HTTP.
+- **Test result:** pass in CI (168 of 168).
+- **Remaining risk:** nothing pages you automatically. Point an external uptime monitor at `/api/health/ready`; `/api/health` alone will stay green with a broken configuration. `assertProductionStartupConfig` is only enforced in tests; at runtime a missing value is reported by health and logs, not by refusing to boot.
 
 ### F5 — Trial-claim ownership: anyone could block a real organisation
 - **Severity:** High. The original design reserved a typed **GSTIN** and **store host**. Both are public or guessable, so a hostile user could type a competitor's GSTIN or store domain and permanently block that competitor's free trial.
@@ -199,6 +201,19 @@ Severity scale: **Critical** (data loss/security breach/legal exposure certain),
 - **Test result:** my local approximation of the rule reproduced the real finding exactly (`trial.lifecycle.test.ts:9`) before I used it for the other lines; the real Gitleaks binary was not available, so this is **not** a scan result.
 - **Remaining risk:** every step after Gitleaks (`npm ci`, lint, tests, build) has been skipped in all runs so far, so those gates are still unproven.
 
+### F16 — First real CI run: two failing tests, both fixed
+- **Severity:** Medium (red CI; one was a regression I introduced).
+- **Evidence:** run 47375996023, job 145191115792: (1) `openAccess.test.ts` test 5 expects `/api/health` = `200 {"ok":true}` even when production variables are missing; my earlier change made it 503. (2) `trial.lifecycle.test.ts` "pure helpers" built its fixture without `currentPeriodStart`/`currentPeriodEnd`, so `dueTrialReminders` correctly returned `[]` and the test failed (and its first assertion had been passing by accident).
+- **Fix applied:** (1) `/api/health` restored to pure liveness; configuration failures moved to the new `/api/health/ready`, with assertions added (existing assertions untouched). (2) fixture corrected plus an end-of-trial assertion added. No test was removed or weakened.
+- **Test performed / result:** CI run 47376372092 on `c2e53e1`: 34 files, 168 of 168 pass.
+- **Remaining risk:** none known.
+
+### F17 — Production dependency audit fails (2 high advisories)
+- **Severity:** High as a gate; actual exposure not assessed.
+- **Evidence:** `npm audit --omit=dev --audit-level=high`: `dompurify <3.5.0` (GHSA-hrxw-jjj6-2g2j, installed 3.4.18, pulled in by `jspdf` which allows `^3.3.1`) and `websocket-driver <=0.8.1` (three DoS advisories, installed 0.8.0, pulled in through `faye-websocket` by the Firebase packages). Both "fix available via npm audit fix". `package.json`/`package-lock.json` are identical to `main`.
+- **Fix applied:** **none.** The sandbox has no npm registry access and a lockfile must not be edited by hand.
+- **Remaining risk:** open. Reachability not analysed: DOMPurify's bypass concerns the `SAFE_FOR_TEMPLATES` option; websocket-driver is a denial-of-service issue in a realtime client library. Treat both as real until the update lands.
+
 ## 5. Reviewed against the Phase 4 list
 
 | Area | Evidence | Status |
@@ -218,3 +233,80 @@ Severity scale: **Critical** (data loss/security breach/legal exposure certain),
 
 New: `docs/audit/FINAL_PRELAUNCH_AUDIT.md`, `STAGING_TEST_PLAN.md`, `PRODUCTION_ENV_CHECKLIST.md`, `KNOWN_LIMITATIONS.md`, `SIX_MONTH_BETA_PLAN.md`; `supabase/migrations/202612040003_trial_events.sql`; `server/migrations.test.ts`; `server/webhookDrain.test.ts`; `scripts/dev/webhookChecks.mts`.
 Changed: `server/{app,env,trial,trialStartPg,storePg,storeMemory,billing}.ts`, `server/jobs/{webhookWorker,billingMaintenance}.ts`, `server/{trial.lifecycle,openAccess}.test.ts`, `scripts/{checkEnv.ts,dev/trialChecks.mts,dev/trialDbCheck.mts}`, `src/components/BillingSettingsPanel.tsx`, `src/legal/*.md` (banner), docs and `.env.example`, migrations 0002 (re-runnable) and the 0003 rename.
+
+## 7. Release-gate review (CI, exceptions, migration history, security)
+
+### 7.1 Pull request and CI
+- **PR #2** (draft): `prelaunch/final-audit` → `fix/trial-review-4d6af73`. Opened with the REST API; not merged.
+- **Trigger confirmed:** `ci.yml` runs on `pull_request` with no base-branch filter, so a PR into a non-`main` base does trigger it. It runs on `push` only for `main`/`master`, which is why pushes to the audit branch alone never produced a run.
+- **Runs:** 47375996023 (head `9d14945`): Gitleaks/`npm ci`/lint passed, **tests failed**, build and audit were *skipped* (not passes). 47376372092 (head `c2e53e1`): every step passed except `audit:prod` (F17).
+- **Registry access:** worked in GitHub Actions. The sandbox's own `ENOTFOUND registry.npmjs.org` remains, which is why F17 could not be fixed locally.
+- **Gitleaks behaviour on this PR (from the log):** scanned `23c38c3^..c2e53e1` (4 commits), found exactly 2 findings, skipped both by fingerprint, "no leaks found".
+
+### 7.2 `.gitleaksignore` — all eight entries
+Rule for all: `generic-api-key`. Every value was read at the exact commit and checked (entropy 4.0–4.5, recognisably sequential patterns such as `1122334455…` / `0123456789abcdef`, descriptive words like "test", "vitest", "rotated"). None of the values appears in any non-test file at `HEAD` (including `.env.example` and docs), and the five files that held them now build the values at runtime.
+
+| # | Commit (full) | File:line | What the value is | Why safe to ignore |
+|---|---|---|---|---|
+| 1 | `4d6af73941547ac8f42fbb9d573666424a4b84ba` | `server/trial.lifecycle.test.ts:9` | 64-hex fake AES key (`1122…eeff` ×2) | Unit-test fixture, identical to the value already used by 11 other pre-existing test files; real finding on the `main` run 47364386451 |
+| 2 | `3c9646fc0909ad5389414052ea6a32a54f3d2281` | `scripts/dev/trialChecks.mts:7` | same fake AES key | Local harness fixture |
+| 3 | `3c9646f…` | `scripts/dev/trialChecks.mts:8` | `trial-claim-test-key-…-current` (45 chars) | Descriptive HMAC fixture for the harness |
+| 4 | `3c9646f…` | `scripts/dev/trialDbCheck.mts:10` | same HMAC fixture | Local real-Postgres harness |
+| 5 | `3c9646f…` | `scripts/dev/trialDbCheck.mts:11` | same fake AES key | Local real-Postgres harness |
+| 6 | `3c9646f…` | `server/trial.lifecycle.test.ts:47` | `vitest-trial-claim-key-…` (39 chars) | vitest fixture set in `beforeEach` |
+| 7 | `23c38c35fe6693fe30161457c3c1818298f9e176` | `scripts/dev/trialDbCheck.mts:134` | `rotated-trial-claim-key-K2-…` (43 chars) | Rotation-test fixture |
+| 8 | `23c38c3…` | `scripts/dev/webhookChecks.mts:4` | same fake AES key | Local harness fixture |
+
+- **Could any entry conceal a real credential?** Not on the evidence: each fingerprint is pinned to one line in one commit, so it cannot hide any other line, later edit or file; the values are recognisably synthetic; none is referenced by deployment config or docs.
+- **Not provable from here:** that your *production* `ENCRYPTION_KEY` and `TRIAL_CLAIM_HMAC_KEY` are not one of these fixtures. They obviously should not be; confirm when you set them.
+- **Exercised vs not:** entries 7 and 8 were exercised by CI run 47376372092 (skipped by fingerprint). Entries 1–6 relate to `4d6af73`/`3c9646f`, outside this PR's scan range; they are only used when PR #1's range is scanned (2–6) and probably never again (1, because `main`'s push scan already happened). After PR #1 turns green, entries Gitleaks never used can be deleted.
+- No wildcard, path-wide or rule-wide allowlist exists or was added.
+
+### 7.3 Migration history (read-only evidence)
+Method: read-only Supabase metadata calls on the single project in the connected account (`list_projects`, `list_migrations`, `list_tables`, `get_advisors`). No SQL was executed, no migration applied, no row contents read. I cannot tell whether that project is your production database (it is the only project; it holds a few live-looking rows), so I treated it as production and kept to metadata.
+
+| Question | Evidence | Answer |
+|---|---|---|
+| Which environments may have recorded the old version `202611290001`? | The project's history has **3** entries with generated timestamp versions: `20261129064308 harden_supabase_api_access`, `20261129065055 fk_indexes_rls_perf`, `20261129065116 users_policy_initplan`. None uses a filename version. The repo has no `supabase/config.toml` and its documented procedure (`docs/DEPLOYMENT_GUIDE.md`) is a `psql -f` loop, which writes no history. Both `202611290001` files were added in the same commit `b97b272`. | In that project, **none**: the rename cannot collide with a recorded version. Other environments (staging, local) cannot be inspected from here; they matter only if they used the Supabase CLI, which the repo does not configure. |
+| Did `security_hardening` actually run? | `list_tables`: all 28 public tables have RLS on, including `billing_checkout_sessions`, `invoice_sequences`, `rate_limit_buckets`, `stream_tickets` and `plans`. `get_advisors` reports exactly those four tables as "RLS enabled, no policy" (the intended deny-all state this file creates). | **Its effect is present.** Whether it ran as that file or equivalent SQL is not recorded (it is not in the history). Its REVOKE statements could not be inspected with the tools used. |
+| Is a new migration needed? | The file is idempotent: I re-applied all 13 migrations in order on a scratch DB with no errors and an identical schema. | **No.** If you want certainty about the REVOKEs, re-running `202611290003_security_hardening.sql` is harmless, but I did not do it. |
+| Does the edited KPI migration (`202612040002`) cause checksum problems? | No supported workflow in the repo checksums files: the documented loop does not, and dashboard/MCP application records timestamp versions and statements, not file hashes. `202612040001–0003` are **not applied** in that project (`trial_claims` is absent), so no environment I can see has run the old version of `0002`. | **No issue found.** If anyone adopts the Supabase CLI later, the project's history will not match filename versions regardless of this PR; reconcile with `supabase migration repair` first. I did not change any history. |
+| Drift noticed | History contains `users_policy_initplan`, which has no file in the repo; the same policy is recreated in `202611290002_fk_indexes_rls_perf.sql`. | Probably folded into that file (inference, not proven). Low risk. |
+| State of that project vs this branch | 28 tables = `main`'s older state; none of `trial_claims`, `trial_events`, the KPI views exist. | The three new migrations still have to be applied, first on staging. |
+
+### 7.4 Webhooks, retries, idempotency (verified)
+- vitest (CI, in-memory store): ingest idempotency by `(tenant, source, event id)`, backoff to `DEAD_LETTER` after 5 attempts, RBAC retry endpoint, cross-tenant dead-letter 403, and the new `webhookDrain.test.ts` (backlog drain, duplicates, dead-letter, no re-claim) all pass.
+- My harness: bookkeeping failure on one job does not abort the batch; the job is re-claimed after its 60 s lease.
+- **Not verified:** the Postgres `FOR UPDATE SKIP LOCKED` claim under concurrent workers.
+
+### 7.5 Security verification: verified findings vs recommendations
+
+**Verified (executed)**
+
+| Area | Evidence |
+|---|---|
+| Cron authentication | vitest over HTTP in CI: missing/incorrect `CRON_SECRET` bearer → 401 on cron routes; unset secret → 503; startup validator requires ≥ 32 chars. |
+| Application-level tenant scoping | Existing suites in CI (cross-tenant dead-letter 403, per-tenant SSE isolation, RBAC) pass; DB-level RLS tested with a non-owner role (A sees only A, cross-tenant UPDATE/DELETE touch 0 rows, cross-tenant INSERT rejected). This is not an exhaustive audit of every query. |
+| HMAC key rotation | Real Postgres: key 1 claim still blocks after rotating to key 2 with key 1 as `PREVIOUS`; dropping `PREVIOUS` reopens the claim (documented hazard). vitest key-ring unit test passes in CI. |
+| Trial claim retention | Real Postgres: `trial_claims` rows survive tenant deletion (by design). Contents: keyed hashes of owner uid, store host, GSTIN. |
+| Trial event retention | Real Postgres: `trial_events` survives deletion; columns are `tenant_id` (random UUID), event, plan, two timestamps, no names/emails/hosts/GSTIN; RLS on; `anon`/`authenticated` have no grants; KPI cohort unchanged after deletion. |
+| Webhook retries and idempotency | 7.4. |
+| Public Supabase exposure | Supabase security advisor on the connected project: only 4 INFO items (the intended deny-all tables). No warnings or errors. |
+
+**Not verified**
+
+| Area | Why |
+|---|---|
+| **Firebase API-key restrictions** | The sandbox cannot reach Google (HTTP 000), and the Cloud Console is not accessible. Whether the key `firebase-applet-config.json` carries is limited to your domains and the Identity Toolkit/Firebase APIs is **unknown**. |
+| Postgres concurrency of webhook claims; Razorpay/email/schedulers; browser UI | Need staging (section 3.3). |
+
+**Recommendations (not findings)**
+1. Restrict the Firebase web key (HTTP referrers: your production and staging domains; API restrictions: only the Firebase APIs you use) and keep it. Gitleaks does not flag it on PR/push scans.
+2. Have counsel set a retention period for `trial_claims` and `trial_events` and disclose them in the privacy policy; then add a purge job.
+3. Connect the API as a non-owner database role in a later release so RLS becomes a real second layer.
+4. Add an external uptime monitor on `/api/health/ready` and an alert on dead-letter growth.
+5. After PR #1 is green, prune unused `.gitleaksignore` entries.
+6. Plan a one-time reconciliation of the project's migration history before ever adopting the Supabase CLI.
+
+### 7.6 Final decision
+**REQUEST CHANGES.** Required checks that executed and passed: Gitleaks, `npm ci`, lint, tests (168/168), build. Required step that executed and failed: dependency audit (F17). Migration risk is addressed by evidence (no new migration, no history change). Remaining owner actions: dependency update, Firebase-key restriction check, acceptance of `.gitleaksignore`, staging gates.
