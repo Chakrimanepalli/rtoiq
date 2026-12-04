@@ -26,12 +26,12 @@ async function flows(role: string, url: string, ownerStore: any) {
   const step = async (id: string, fn: () => Promise<string | void>) => {
     try { rec(id, true, (await fn()) || ''); } catch (e: any) { rec(id, false, String(e.message).split('\n')[0].slice(0, 160)); }
   };
-  const mk = async (n: string) => store.upsertUserFromAuth({ firebaseUid: `fb-${tag}-${role}-${n}`, email: `${n}-${tag}-${role}@example.test`, emailVerified: true, displayName: n, mfaEnrolled: false });
+  const mk = async (n: string) => store.upsertUserFromAuth({ firebaseUid: `fb-${tag}-${role}-${n}`, email: `${n}-${tag}-${role}@example.test`, emailVerified: true, displayName: `${n}${tag}${role.replace(/[^a-z]/g,'')}`, mfaEnrolled: false });
   let A: any, B: any;
   await step('F01 signup: upsertUserFromAuth (A)', async () => { A = await mk('a'); if (!A.tenant.id) throw new Error('no tenant'); });
   await step('F01 signup: upsertUserFromAuth (B)', async () => { B = await mk('b'); });
   // If signup is blocked for this role, seed the same fixtures as the owner so every other check still runs.
-  const mkOwner = (n: string) => ownerStore.upsertUserFromAuth({ firebaseUid: `fb-${tag}-${role}-${n}`, email: `${n}-${tag}-${role}@example.test`, emailVerified: true, displayName: n, mfaEnrolled: false });
+  const mkOwner = (n: string) => ownerStore.upsertUserFromAuth({ firebaseUid: `fb-${tag}-${role}-${n}`, email: `${n}-${tag}-${role}@example.test`, emailVerified: true, displayName: `${n}${tag}${role.replace(/[^a-z]/g,'')}`, mfaEnrolled: false });
   if (!A) A = await mkOwner('a');
   if (!B) B = await mkOwner('b');
   await step('F02 login: getUserByFirebaseUid', async () => { const u = await store.getUserByFirebaseUid(`fb-${tag}-${role}-a`); if (!u) throw new Error('user not found (returns null)'); });

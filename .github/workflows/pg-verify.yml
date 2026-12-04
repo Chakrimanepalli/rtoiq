@@ -58,16 +58,14 @@ jobs:
       - name: Trial start transaction check (real PostgreSQL)
         continue-on-error: true
         run: node --experimental-strip-types scripts/dev/trialDbCheck.mts 127.0.0.1 5432 rto_ci 2>&1 | tail -30
-      - name: Install PostgreSQL 16 client tools (match server major version)
+      - name: Platform backup and restore (pg_dump / pg_restore, server-matched tools) + row-count comparison
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
-          /usr/lib/postgresql/16/bin/pg_dump --version
-      - name: Platform backup and restore (pg_dump / pg_restore) + row-count comparison
-        run: |
+          CID=$(docker ps -qf ancestor=postgres:16 | head -1); echo "service container: ${CID:0:12}"
+          docker exec "$CID" pg_dump --version
           psql -c "drop database if exists rto_restored" -c "create database rto_restored"
-          /usr/lib/postgresql/16/bin/pg_dump -Fc -d rto_ci -f /tmp/rto.dump
+          docker exec "$CID" pg_dump -U postgres -Fc -d rto_ci > /tmp/rto.dump
           ls -l /tmp/rto.dump | awk '{print "dump bytes:", $5}'
-          /usr/lib/postgresql/16/bin/pg_restore -d rto_restored --no-owner --exit-on-error /tmp/rto.dump
+          docker exec -i "$CID" pg_restore -U postgres -d rto_restored --no-owner --exit-on-error < /tmp/rto.dump
           counts() { for t in $(psql -d "$1" -Atc "select tablename from pg_tables where schemaname='public' order by 1"); do echo "$t $(psql -d "$1" -Atc "select count(*) from public.$t")"; done; }
           counts rto_ci > /tmp/c1.txt; counts rto_restored > /tmp/c2.txt
           if diff /tmp/c1.txt /tmp/c2.txt; then echo "ROW COUNTS IDENTICAL across $(wc -l < /tmp/c1.txt) tables; total rows $(awk '{s+=$2} END{print s}' /tmp/c1.txt)"; else echo "ROW COUNT MISMATCH"; exit 1; fi
