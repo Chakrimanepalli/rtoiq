@@ -128,7 +128,7 @@ const roles = ['owner', 'rtoiq_app'];
 const ids = [...new Set(results.map((r) => r.id))];
 console.log('| check | owner | rtoiq_app (NOBYPASSRLS) |\n|---|---|---|');
 for (const id of ids) {
-  const cell = (role: string) => { const r = results.find((x) => x.role === role && x.id === id); return r ? (r.ok ? 'PASS' : `FAIL ${r.note}`) : '-'; };
+  const cell = (role: string) => { const r = results.find((x) => x.role === role && x.id === id); return r ? (r.ok ? (r.note ? `PASS ${r.note}` : 'PASS') : `FAIL ${r.note}`) : '-'; };
   console.log(`| ${id} | ${cell('owner')} | ${cell('rtoiq_app')} |`);
 }
 const appFails = results.filter((r) => r.role === 'rtoiq_app' && !r.ok).length;
