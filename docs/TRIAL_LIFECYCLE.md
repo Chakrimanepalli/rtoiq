@@ -8,8 +8,8 @@ Status: implemented, **not yet executed under vitest/CI** (see `docs/audit/PRELA
 | 14 calendar days, UTC | `buildTrialWindow()` in `server/trial.ts`; start and end stored as UTC ISO in `subscriptions.current_period_start/end` |
 | No credit card, no auto-charge | Trial row has status `TRIALING`, no provider subscription id. Nothing renews; no Razorpay call is made |
 | Full core feature access | Trial plan is `PRO` (`TRIAL_PLAN_ID`) |
-| One trial per organisation | Marker `notices_sent.trial_started` **plus** `trial_claims` table of HMAC-hashed keys: tenant id, owner Firebase uid, GSTIN, store host. Any key already held by a different tenant blocks the trial. Marker, claims and the TRIALING subscription are written in **one database transaction** (`store.startTrial`) |
-| Not email-only | Start requires a **valid GSTIN** in billing profile (format and checksum) or a **connected storefront**; email is never an identity key |
+| One trial per organisation | Marker `notices_sent.trial_started` **plus** `trial_claims` table of HMAC-hashed keys. **Hard claims** (block the start if held by another tenant): tenant id, owner Firebase uid, and each *proven* storefront host. **Soft claim** (recorded if free, never blocks): GSTIN, because a typed GSTIN cannot be proven and is public, so treating it as a block would let anyone lock a real organisation out of its trial. Marker, claims and the TRIALING subscription are written in **one database transaction** (`store.startTrial`) |
+| Not email-only | Start requires a **proven storefront**: an ACTIVE Shopify or WooCommerce integration whose token completed an authenticated sync (`lastSyncedAt` set). That timestamp is cleared whenever the store host or credentials are changed, so proof cannot be carried to another host. Courier integrations never count. Email and a typed GSTIN are never sufficient |
 | Server-side enforcement | `computeEntitlementsSnapshot` treats `TRIALING` as FREE once `current_period_end <= now`, regardless of client or cron timing |
 | No duplicate activation | 409 if already trialing, already used, on a paid plan. The tenant's subscription row is locked (`SELECT ... FOR UPDATE`) inside the start transaction, so concurrent requests serialise and exactly one wins |
 | Reminders | Day 7, 12, 14 (sent at 6d, 11d, 13d elapsed), each once, via `notices_sent` idempotency; only the latest due reminder is emailed if the job was down |
@@ -27,15 +27,16 @@ Status: implemented, **not yet executed under vitest/CI** (see `docs/audit/PRELA
 - Legal: retaining hashed claim keys after account deletion is an anti-abuse retention; list it in the Privacy Policy and get counsel's view.
 
 ## Known limitations (honest)
-- GSTIN is format/checksum validated, **not** verified against the GST portal; a determined abuser can invent a valid-format GSTIN. Real verification needs a GSP API (paid, needs your approval).
-- Store host is as typed by the merchant; ownership of the Shopify store is not proven.
-- Different GSTIN plus different store plus different Google account bypasses the check. That is accepted residual abuse for a free trial.
+- GSTIN is format/checksum validated only and is **not** an identity gate (soft claim). Verifying it against the GST portal needs a paid GSP API (needs your approval).
+- Storefront proof means "a working API token for that store was presented". Someone holding a store's valid token is, in practice, its operator, but this is not a legal ownership check.
+- A new store + new Google account + new tenant bypasses the check. That is accepted residual abuse for a free trial.
+- Trial starts are also written to `trial_events` (no PII, no FK) so KPI cohorts survive organisation deletion; `trial_claims` and `trial_events` rows are retained after deletion (disclose in the privacy policy).
 - Failed-payment and checkout flows for trial → paid use the existing checkout; they were not changed and were not run here.
 
 ## Manual test script (staging)
-1. New account, no GSTIN → Start trial → expect 422 message.
-2. Save a valid GSTIN → Start → expect PRO, 14 days left.
-3. Start again → 409. Second account with same GSTIN → 409.
+1. New account, no connected store → Start trial → expect 422 `STOREFRONT_VERIFICATION_REQUIRED`. Saving a GSTIN alone must not change this.
+2. Connect a Shopify/WooCommerce **test** store, run one successful sync → Start → expect PRO, 14 days left.
+3. Start again → 409. Second account proving the same store → 409. Second account that only typed the same GSTIN but proves its own store → 201.
 4. Set `current_period_end` to 6 days ahead on the staging row, run `/api/cron/billing-maintenance` with the secret → day-7 email once; run again → none.
 5. Set `current_period_end` in the past → open dashboard (lazy downgrade to FREE) and run cron → one "ended" email; confirm orders still visible/exportable.
 6. Upgrade through checkout from FREE after expiry → ACTIVE paid.
@@ -51,7 +52,7 @@ Status: implemented, **not yet executed under vitest/CI** (see `docs/audit/PRELA
 - If the key is lost, claims written under it can no longer match; treat that as a reset of the abuse-prevention history and decide deliberately.
 
 ## Releasing a claim (support/operator)
-A claim can be wrong (typo'd store host, someone squatting a competitor's public GSTIN). To release it after verifying the real owner: run `TRIAL_CLAIM_HMAC_KEY=... node --experimental-strip-types scripts/dev/hashTrialClaim.mts gstin <GSTIN>`, then in the Supabase SQL editor `DELETE FROM public.trial_claims WHERE claim_key IN (<printed hashes>)`. Record who/when/why in your request register.
+A claim can be wrong (e.g. a store that changed hands). To release it after verifying the real owner: run `TRIAL_CLAIM_HMAC_KEY=... node --experimental-strip-types scripts/dev/hashTrialClaim.mts store <store-host>`, then in the Supabase SQL editor `DELETE FROM public.trial_claims WHERE claim_key IN (<printed hashes>)`. Record who/when/why in your request register.
 
 ## Payments during a trial
 `payment.failed`, `subscription.pending`, `subscription.halted`, `subscription.cancelled/completed` webhooks arriving while a tenant is TRIALING are recorded but leave the trial untouched (no grace window, no early downgrade). A successful payment (`authenticated`, `charged`, `captured`, `order.paid`) replaces the trial as before. Non-trial subscriptions are unchanged.

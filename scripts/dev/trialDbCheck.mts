@@ -62,8 +62,9 @@ const mkTenant = async (label: string) => {
   await admin.query(`INSERT INTO public.subscriptions (tenant_id, plan_id, billing_cycle, status) VALUES ($1,'FREE','MONTHLY','ACTIVE')`, [tid]);
   return tid;
 };
-const groupsFor = (tid: string, owner: string, gstin: string, host: string) => [T.trialClaimVariants('tenant', tid), T.trialClaimVariants('owner', owner), T.trialClaimVariants('gstin', gstin), T.trialClaimVariants('store', host)];
-const input = (tid: string, owner: string, gstin: string, host: string) => { const w = T.buildTrialWindow(); return { tenantId: tid, claimGroups: groupsFor(tid, owner, gstin, host), planId: 'PRO' as const, startIso: w.startIso, endIso: w.endIso }; };
+// Hard claims: tenant, owner account, PROVEN storefront. GSTIN is a soft (recorded, never blocking) claim.
+const groupsFor = (tid: string, owner: string, host: string) => [T.trialClaimVariants('tenant', tid), T.trialClaimVariants('owner', owner), T.trialClaimVariants('store', host)];
+const input = (tid: string, owner: string, gstin: string, host: string) => { const w = T.buildTrialWindow(); return { tenantId: tid, claimGroups: groupsFor(tid, owner, host), softClaimGroups: [T.trialClaimVariants('gstin', gstin)], planId: 'PRO' as const, startIso: w.startIso, endIso: w.endIso }; };
 const runStart = async (conn: PgConn, i: ReturnType<typeof input>, injectFail = false): Promise<string> => {
   try {
     await conn.tx(i.tenantId, async (c) => { await startTrialInTx(c, i); if (injectFail) throw new Error('injected failure after activation, before COMMIT'); });
@@ -73,7 +74,7 @@ const runStart = async (conn: PgConn, i: ReturnType<typeof input>, injectFail = 
 const sub = async (tid: string) => (await admin.query(`SELECT plan_id, status, notices_sent->>'trial_started' AS started FROM public.subscriptions WHERE tenant_id = $1`, [tid])).rows[0];
 const claimsFor = async (tid: string) => Number((await admin.query(`SELECT count(*) AS n FROM public.trial_claims WHERE tenant_id = $1`, [tid])).rows[0].n);
 
-await admin.query('TRUNCATE public.trial_claims'); // scratch DB only: start each run from a clean claims table
+await admin.query('TRUNCATE public.trial_claims'); await admin.query('TRUNCATE public.trial_events'); // scratch DB only: start each run from a clean claims table
 console.log('# Real Postgres', (await admin.query('select version() as v')).rows[0].v.split(',')[0]);
 const GST = '27AAPFU0939F1ZV';
 const A = await mkTenant('A'), B = await mkTenant('B');
@@ -83,7 +84,7 @@ const failed = await runStart(await PgConn.open(), input(A, 'ownerA', GST, 'a.my
 check('failure injected before COMMIT: error surfaces', failed === 'INJECTED_ERROR');
 check('rolled back: A still FREE, no marker', (await sub(A)).plan_id === 'FREE' && (await sub(A)).started === null);
 check('rolled back: ZERO claims left reserved for A', (await claimsFor(A)) === 0);
-check('another org can still use the same GSTIN afterwards', (await runStart(await PgConn.open(), input(B, 'ownerB', GST, 'b.myshopify.com'))) === 'STARTED');
+check('another org can still prove and use the same storefront afterwards (nothing left reserved)', (await runStart(await PgConn.open(), input(B, 'ownerB', GST, 'a.myshopify.com'))) === 'STARTED');
 // Reset B for the rest
 await admin.query(`UPDATE public.subscriptions SET plan_id='FREE', status='ACTIVE', notices_sent='{}' WHERE tenant_id=$1`, [B]);
 await admin.query(`DELETE FROM public.trial_claims`);
@@ -93,7 +94,8 @@ const sa = await sub(A);
 check('A is PRO/TRIALING with UTC marker', sa.plan_id === 'PRO' && sa.status === 'TRIALING' && /Z$/.test(sa.started), JSON.stringify(sa));
 check('A holds 4 claims, none contain raw identifiers', (await claimsFor(A)) === 4 && (await admin.query(`SELECT 1 FROM public.trial_claims WHERE claim_key ILIKE '%27aapfu%' OR claim_key ILIKE '%myshopify%'`)).rows.length === 0);
 check('duplicate start by A -> ALREADY_ACTIVE', (await runStart(await PgConn.open(), input(A, 'ownerA', GST, 'a.myshopify.com'))) === 'ALREADY_ACTIVE');
-check('B with A\'s GSTIN -> CLAIM_CONFLICT', (await runStart(await PgConn.open(), input(B, 'ownerB', GST, 'b.myshopify.com'))) === 'CLAIM_CONFLICT');
+check('B proving A\'s storefront -> CLAIM_CONFLICT', (await runStart(await PgConn.open(), input(B, 'ownerB', GST, 'a.myshopify.com'))) === 'CLAIM_CONFLICT');
+check('B reusing A\'s owner account -> CLAIM_CONFLICT', (await runStart(await PgConn.open(), input(B, 'ownerA', GST, 'other.myshopify.com'))) === 'CLAIM_CONFLICT');
 check('conflict rolled back: B has no claims and is FREE', (await claimsFor(B)) === 0 && (await sub(B)).plan_id === 'FREE');
 
 // concurrency: 20 connections, one tenant
@@ -113,15 +115,40 @@ for (let round = 0; round < 15; round++) {
   const [c1, c2] = await Promise.all([PgConn.open(), PgConn.open()]);
   const res = await Promise.all([runStart(c1, input(D, 'ownerD', g, h)), runStart(c2, input(E, 'ownerE', g, h))]);
   if (res.filter((r) => r === 'STARTED').length !== 1) { check(`round ${round}: exactly one winner`, false, res.join(',')); break; }
-  if (round === 14) check('15 rounds of 2 tenants racing for the same GSTIN+store -> always exactly 1 winner, no deadlock', true, res.join(','));
+  if (round === 14) check('15 rounds of 2 tenants racing to prove the same storefront -> always exactly 1 winner, no deadlock', true, res.join(','));
   c1.close(); c2.close();
 }
 const losers = (await admin.query(`SELECT count(*) AS n FROM public.trial_claims WHERE tenant_id IN ($1,$2)`, [D, E])).rows[0].n;
 check('loser holds no claims after each race (final round)', Number(losers) === 4, `claims for D+E = ${losers}`);
 
+// soft GSTIN claim: a typed GSTIN never locks another organisation out
+const S = await mkTenant('S');
+check('same GSTIN typed by another org, own proven store -> STARTED (soft claim)', (await runStart(await PgConn.open(), input(S, 'ownerS', GST, 's.myshopify.com'))) === 'STARTED');
+const gHash = T.trialClaimVariants('gstin', GST)[0];
+check('the GSTIN claim stays with its first holder (A); S did not steal or duplicate it', (await admin.query(`SELECT tenant_id FROM public.trial_claims WHERE claim_key = $1`, [gHash])).rows[0]?.tenant_id === A);
+
+// key rotation against the real table
+const K1 = process.env.TRIAL_CLAIM_HMAC_KEY!;
+const R1 = await mkTenant('R1'), R2 = await mkTenant('R2'), R3 = await mkTenant('R3');
+check('rotation: R1 starts under key K1', (await runStart(await PgConn.open(), input(R1, 'ownerR1', '07AAAAA1111A1Z1', 'rot.myshopify.com'))) === 'STARTED');
+process.env.TRIAL_CLAIM_HMAC_KEY = 'rotated-trial-claim-key-K2-0123456789abcdef';
+process.env.TRIAL_CLAIM_HMAC_KEY_PREVIOUS = K1;
+check('rotation: after switching to K2 (+PREVIOUS=K1) the same storefront is STILL blocked', (await runStart(await PgConn.open(), input(R2, 'ownerR2', '07AAAAA1111A1Z1', 'rot.myshopify.com'))) === 'CLAIM_CONFLICT');
+check('rotation: a brand-new identity starts and is stored under K2', (await runStart(await PgConn.open(), input(R3, 'ownerR3', '07AAAAA2222A1Z2', 'rot3.myshopify.com'))) === 'STARTED'
+  && (await admin.query(`SELECT 1 FROM public.trial_claims WHERE claim_key = $1`, [T.trialClaimVariants('store', 'rot3.myshopify.com')[0]])).rows.length === 1);
+delete process.env.TRIAL_CLAIM_HMAC_KEY_PREVIOUS;
+check('rotation WARNING demonstrated: dropping PREVIOUS reopens trials for K1-era claims (never remove old keys)', (await runStart(await PgConn.open(), input(R2, 'ownerR2', '07AAAAA1111A1Z1', 'rot.myshopify.com'))) === 'STARTED');
+process.env.TRIAL_CLAIM_HMAC_KEY = K1;
+
 // KPI views see the data and carry no PII
 const kpi = await admin.query(`SELECT trials_activated FROM public.kpi_trial_funnel`);
 check('kpi_trial_funnel counts trials activated through the real path', kpi.rows.reduce((n, r) => n + Number(r.trials_activated), 0) >= 3, JSON.stringify(kpi.rows));
+// KPI cohort survives organisation deletion
+const cohortNow = async () => (await admin.query(`SELECT COALESCE(SUM(trials_activated),0) AS n, COALESCE(SUM(deleted_before_outcome),0) AS d FROM public.kpi_trial_funnel`)).rows[0];
+const before = await cohortNow();
+await admin.query(`DELETE FROM public.tenants WHERE id = $1`, [C]);
+const after = await cohortNow();
+check('deleting an organisation keeps its trial in the KPI cohort (marked deleted_before_outcome)', Number(after.n) === Number(before.n) && Number(after.d) === Number(before.d) + 1, JSON.stringify({ before, after }));
 conns.forEach((c) => c.close()); admin.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

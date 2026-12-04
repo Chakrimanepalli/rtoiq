@@ -241,6 +241,8 @@ export const REQUIRED_PROD_CLIENT_ENV_VARS = [
   'VITE_FIREBASE_APP_ID',
 ] as const;
 
+export const CRON_SECRET_MIN_LENGTH = 32;
+
 export const REQUIRED_PROD_ENV_VARS = [
   ...REQUIRED_PROD_SERVER_ENV_VARS,
   ...REQUIRED_PROD_CLIENT_ENV_VARS,
@@ -257,6 +259,9 @@ export function findMissingProductionServerVars(cfg: ServerConfig = getServerCon
   if (!cfg.databaseUrl) missing.push('DATABASE_URL');
   if (!cfg.encryptionKeyHexOrBase64) missing.push('ENCRYPTION_KEY');
   if (!cfg.firebaseProjectId) missing.push('FIREBASE_PROJECT_ID');
+  // Scheduled jobs (retention purge, billing maintenance, webhook worker) authenticate with this secret.
+  // Without it every cron route answers 503 and nothing runs, so it is required in every production mode.
+  if (cfg.cronSecret.length < CRON_SECRET_MIN_LENGTH) missing.push('CRON_SECRET');
 
   if (cfg.openAccessMode) {
     return missing;

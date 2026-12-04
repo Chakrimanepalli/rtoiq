@@ -12,7 +12,7 @@ npm run audit:prod  # no HIGH findings in production packages
 ```
 
 ## B. Database (Supabase / Neon)
-Run every file in `supabase/migrations/` in name order. The last one is `202611290001_security_hardening.sql`.
+Run every file in `supabase/migrations/` in name order. The last one is `202612040002_kpi_views.sql`.
 Check: in Supabase -> Table editor, every table in `public` shows "RLS enabled".
 
 ## C. Firebase

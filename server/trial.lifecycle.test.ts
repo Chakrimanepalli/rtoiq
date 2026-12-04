@@ -39,6 +39,30 @@ async function saveGstin(app: ReturnType<typeof createApiApp>, token: string, gs
     });
 }
 
+/** Connects a storefront whose token already completed an authenticated sync (the proof the trial requires). */
+async function verifiedStore(
+  app: ReturnType<typeof createApiApp>,
+  token: string,
+  host: string,
+  opts: { provider?: string; synced?: boolean } = {}
+) {
+  const session = await request(app).post('/api/auth/session').set('Authorization', `Bearer ${token}`).expect(200);
+  await (getDataStore() as unknown as { upsertIntegration: (i: Record<string, unknown>) => Promise<unknown> }).upsertIntegration({
+    tenantId: session.body.tenant.id,
+    workspaceId: session.body.workspace.id,
+    provider: opts.provider || 'shopify',
+    status: 'ACTIVE',
+    storeHost: `https://${host}`,
+    credentialsEncrypted: 'enc',
+    webhookSecretEncrypted: '',
+    credentialsMask: '****',
+    webhookSecretMask: '',
+    lastSyncedAt: opts.synced === false ? null : new Date().toISOString(),
+    lastError: '',
+  });
+  return session.body.tenant.id as string;
+}
+
 describe('14-day free trial lifecycle', () => {
   const savedEnv = { ...process.env };
 
@@ -81,23 +105,33 @@ describe('14-day free trial lifecycle', () => {
     expect(k).toBe(hashTrialClaimKey('gstin', GSTIN));
   });
 
-  it('refuses to start without organisation identity (GSTIN or store), and in open-access mode', async () => {
+  it('requires a PROVEN storefront: GSTIN alone, an unsynced store and a courier integration do not qualify; open-access mode is refused', async () => {
     const app = createApiApp();
     await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
-    const res = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
-    expect(res.status).toBe(422);
-    expect(res.body.code).toBe('ORGANISATION_IDENTITY_REQUIRED');
+    const none = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
+    expect(none.status).toBe(422);
+    expect(none.body.code).toBe('STOREFRONT_VERIFICATION_REQUIRED');
+
+    await saveGstin(app, 'tok_a', GSTIN).then((r) => expect(r.status).toBe(200));
+    expect((await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a')).status).toBe(422);
+
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com', { synced: false });
+    expect((await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a')).status).toBe(422);
+
+    await verifiedStore(app, 'tok_a', 'apiv2.shiprocket.in', { provider: 'shiprocket' });
+    expect((await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a')).status).toBe(422);
 
     process.env.RTOIQ_OPEN_ACCESS = 'true';
     const open = await request(createApiApp()).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
     expect(open.status).toBe(409);
   });
 
-  it('starts once with PRO access, blocks a second start and a second organisation reusing the GSTIN', async () => {
+  it('starts once with PRO access; a second start, the same verified store, or the same owner is blocked; a typed GSTIN alone never blocks', async () => {
     const app = createApiApp();
     await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
     await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_b').expect(200);
     await saveGstin(app, 'tok_a', GSTIN).then((r) => expect(r.status).toBe(200));
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com');
 
     const start = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
     expect(start.status).toBe(201);
@@ -107,16 +141,23 @@ describe('14-day free trial lifecycle', () => {
     const again = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
     expect(again.status).toBe(409);
 
+    // Another organisation that proves the SAME storefront is blocked.
+    await verifiedStore(app, 'tok_b', 'a-shop.myshopify.com');
+    const sameStore = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_b');
+    expect(sameStore.status).toBe(409);
+    expect(sameStore.body.code).toBe('TRIAL_ALREADY_USED');
+
+    // Typing someone else's (public) GSTIN cannot lock an organisation with its own proven store out of its trial.
     await saveGstin(app, 'tok_b', GSTIN);
-    const other = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_b');
-    expect(other.status).toBe(409);
-    expect(other.body.code).toBe('TRIAL_ALREADY_USED');
+    await verifiedStore(app, 'tok_b', 'b-shop.myshopify.com');
+    const own = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_b');
+    expect(own.status).toBe(201);
   });
 
   it('sends day 7/12/14 reminders once each, downgrades to FREE on day 15 without deleting data', async () => {
     const app = createApiApp();
     const boot = await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
-    await saveGstin(app, 'tok_a', GSTIN);
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com');
     const t0 = Date.now();
     await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a').expect(201);
 
@@ -159,7 +200,7 @@ describe('14-day free trial lifecycle', () => {
   it('start returns 503 TRIAL_UNAVAILABLE (and starts nothing) when the claim key is not configured', async () => {
     const app = createApiApp();
     await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
-    await saveGstin(app, 'tok_a', GSTIN);
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com');
     delete process.env.TRIAL_CLAIM_HMAC_KEY;
     const res = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
     expect(res.status).toBe(503);
@@ -172,7 +213,7 @@ describe('14-day free trial lifecycle', () => {
     const app = createApiApp();
     const boot = await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
     await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_b').expect(200);
-    await saveGstin(app, 'tok_a', GSTIN);
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com');
     const store = getDataStore() as unknown as {
       trialStartFailureHook?: (stage: string) => void;
       getSubscriptionAndEntitlements: (id: string) => Promise<{ subscription: { noticesSent: Record<string, string>; planId: string } }>;
@@ -197,7 +238,7 @@ describe('14-day free trial lifecycle', () => {
   it('concurrent start requests produce exactly one trial', async () => {
     const app = createApiApp();
     await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
-    await saveGstin(app, 'tok_a', GSTIN);
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com');
     const results = await Promise.all(
       Array.from({ length: 8 }, () => request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a'))
     );
@@ -210,7 +251,7 @@ describe('14-day free trial lifecycle', () => {
     process.env.RESEND_API_KEY = 'test_resend_key';
     const app = createApiApp();
     const boot = await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
-    await saveGstin(app, 'tok_a', GSTIN);
+    await verifiedStore(app, 'tok_a', 'a-shop.myshopify.com');
     await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a').expect(201);
     const store = getDataStore();
     const t0 = Date.now();

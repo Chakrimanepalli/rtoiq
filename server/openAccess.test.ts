@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiApp } from './app.ts';
 import { setAppCheckVerifierForTest, setTokenVerifierForTest } from './auth.ts';
 import { decryptSecret, encryptSecret, isForbiddenIpAddress } from './crypto.ts';
-import { assertProductionStartupConfig, getServerConfig } from './env.ts';
+import { assertProductionStartupConfig, findMissingProductionServerVars, getServerConfig } from './env.ts';
 import { OPEN_ACCESS_LIMITS, OPEN_ACCESS_RESOURCE_CAPS } from './plansCatalog.ts';
 import { resolveRateLimitDriver } from './rateLimiter.ts';
 import { getDataStore, resetMemoryStoreForTests } from './store.ts';
@@ -100,6 +100,7 @@ describe('Open-Access Hardening: Fail-Closed Config, SSRF, Abuse Controls, Heade
       hasExplicitCorsAllowedOrigins: true,
       databaseUrl: 'postgresql://user:pass@db.example.com:5432/rtoiq',
       encryptionKeyHexOrBase64: TEST_KEY,
+      cronSecret: 'c'.repeat(40),
       firebaseProjectId: 'careful-rex-spz3c',
       razorpayKeyId: '',
       razorpayKeySecret: '',
@@ -121,6 +122,28 @@ describe('Open-Access Hardening: Fail-Closed Config, SSRF, Abuse Controls, Heade
     expect(() =>
       assertProductionStartupConfig({ ...validProdOpenCfg, encryptionKeyHexOrBase64: '' })
     ).toThrow(/ENCRYPTION_KEY/);
+
+    // Missing or too-short CRON_SECRET is a startup configuration failure, not a silent no-op for cron jobs
+    expect(() => assertProductionStartupConfig({ ...validProdOpenCfg, cronSecret: '' })).toThrow(/CRON_SECRET/);
+    expect(() => assertProductionStartupConfig({ ...validProdOpenCfg, cronSecret: 'short' })).toThrow(/CRON_SECRET/);
+
+    // Commercial mode (open access off) additionally requires a dedicated TRIAL_CLAIM_HMAC_KEY (>= 32 chars), no fallback.
+    const commercialCfg = { ...getServerConfig(), ...validProdOpenCfg, openAccessMode: false };
+    const savedHmac = process.env.TRIAL_CLAIM_HMAC_KEY;
+    try {
+      delete process.env.TRIAL_CLAIM_HMAC_KEY;
+      expect(findMissingProductionServerVars(commercialCfg as never)).toContain('TRIAL_CLAIM_HMAC_KEY');
+      process.env.TRIAL_CLAIM_HMAC_KEY = 'too-short';
+      expect(findMissingProductionServerVars(commercialCfg as never)).toContain('TRIAL_CLAIM_HMAC_KEY');
+      process.env.TRIAL_CLAIM_HMAC_KEY = 'k'.repeat(40);
+      expect(findMissingProductionServerVars(commercialCfg as never)).not.toContain('TRIAL_CLAIM_HMAC_KEY');
+      // Open-access mode does not need it (trials are disabled there).
+      delete process.env.TRIAL_CLAIM_HMAC_KEY;
+      expect(findMissingProductionServerVars({ ...commercialCfg, openAccessMode: true } as never)).not.toContain('TRIAL_CLAIM_HMAC_KEY');
+    } finally {
+      if (savedHmac === undefined) delete process.env.TRIAL_CLAIM_HMAC_KEY;
+      else process.env.TRIAL_CLAIM_HMAC_KEY = savedHmac;
+    }
 
     // Missing/non-https PUBLIC_APP_URL or missing CORS_ALLOWED_ORIGINS throws
     expect(() =>

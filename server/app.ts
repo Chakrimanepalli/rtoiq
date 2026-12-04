@@ -58,7 +58,7 @@ import {
   validateIndianPan,
 } from './gst.ts';
 import { runDataRetentionPurge } from './jobs/dataRetentionPurge.ts';
-import { runWebhookWorkerBatch, scheduleWebhookWorkerTick } from './jobs/webhookWorker.ts';
+import { drainWebhookQueue, scheduleWebhookWorkerTick } from './jobs/webhookWorker.ts';
 import { runBillingMaintenance } from './jobs/billingMaintenance.ts';
 import {
   buildTrialWindow,
@@ -354,15 +354,17 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   const cfg = getServerConfig();
   initMonitoring();
 
+  // Required production configuration that is missing. Surfaced (without names) on /api/health so uptime
+  // monitors and the post-deploy smoke test go red instead of scheduled jobs silently never running.
+  const missingRequiredAtStartup = cfg.isProd ? findMissingProductionServerVars(cfg) : [];
   if (cfg.isProd) {
-    const missingRequired = findMissingProductionServerVars(cfg);
+    const missingRequired = missingRequiredAtStartup;
     if (missingRequired.length > 0) {
       logStructured('error', 'startup.missing_required_env', {
         missingVars: missingRequired,
       });
     }
     const missingOperational: string[] = [];
-    if (!cfg.cronSecret) missingOperational.push('CRON_SECRET');
     if (!cfg.firebaseClientEmail) missingOperational.push('FIREBASE_CLIENT_EMAIL');
     if (!cfg.firebasePrivateKey) missingOperational.push('FIREBASE_PRIVATE_KEY');
     if (missingOperational.length > 0) {
@@ -811,6 +813,10 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         });
       }
     }
+    if (missingRequiredAtStartup.length > 0) {
+      res.status(503).json({ ok: false, code: 'CONFIG_INCOMPLETE' });
+      return;
+    }
     res.status(200).json({ ok: true });
   });
 
@@ -852,7 +858,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   app.post('/api/cron/retention-purge', requireCronSecret, handleRetentionPurgeCron);
 
   const handleWebhookWorkerCron = async (_req: Request, res: Response) => {
-    const batch = await runWebhookWorkerBatch({ bus: realtimeBus });
+    const batch = await drainWebhookQueue({ bus: realtimeBus });
     res.json({ ok: true, ...batch });
   };
   app.get('/api/cron/webhook-worker', requireCronSecret, handleWebhookWorkerCron);
@@ -1948,7 +1954,11 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         webhookSecretEncrypted,
         credentialsMask,
         webhookSecretMask,
-        lastSyncedAt: existing?.lastSyncedAt || null,
+        // A successful sync proves control of THIS host with THESE credentials; changing either invalidates the proof.
+        lastSyncedAt:
+          cleanOrigin === (existing?.storeHost || '') && credentialsEncrypted === (existing?.credentialsEncrypted || '')
+            ? existing?.lastSyncedAt || null
+            : null,
         lastError: '',
       });
 
@@ -3518,22 +3528,26 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   };
 
   // ---- 14-day free trial (no card, no automatic payment, nothing deleted at expiry) ----
-  // Organisation identity: a GSTIN in the billing profile and/or a connected storefront.
-  // These are pseudonymised into trial_claims so another organisation cannot reuse them.
+  // Organisation identity. A storefront counts only when the merchant PROVED control of it: a Shopify/WooCommerce
+  // integration whose token completed an authenticated sync (lastSyncedAt is cleared whenever host or credentials
+  // change, so proof cannot be moved to another host). Courier integrations never count (shared vendor hosts).
+  // A typed GSTIN cannot be proven without an external GST verification service, so it is only a soft claim.
   const collectTrialIdentity = async (tenant: TenantRecord) => {
     const gst = tenant.gstin ? validateIndianGstin(tenant.gstin) : null;
-    const storeHosts = new Set<string>();
+    const verifiedStoreHosts = new Set<string>();
     const workspaces = await store.listWorkspaces(tenant.id);
     for (const ws of workspaces) {
       const integrations = await store.listIntegrations(tenant.id, ws.id);
       for (const integ of integrations) {
+        if (integ.provider !== 'shopify' && integ.provider !== 'woocommerce') continue;
+        if (integ.status !== 'ACTIVE' || !integ.lastSyncedAt) continue;
         const host = normaliseStoreHost(integ.storeHost);
-        if (host && integ.status !== 'INACTIVE') storeHosts.add(host);
+        if (host) verifiedStoreHosts.add(host);
       }
     }
     return {
       gstin: gst && gst.valid ? gst.normalized : '',
-      storeHosts: Array.from(storeHosts),
+      verifiedStoreHosts: Array.from(verifiedStoreHosts),
     };
   };
 
@@ -3543,7 +3557,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
     const startedAt = subscription.noticesSent[TRIAL_STARTED_NOTICE_KEY] || null;
     const active = subscription.status === 'TRIALING' && entitlements.planId !== 'FREE';
     const identity = await collectTrialIdentity(tenant);
-    const hasOrgIdentity = Boolean(identity.gstin) || identity.storeHosts.length > 0;
+    const hasOrgIdentity = identity.verifiedStoreHosts.length > 0;
     const onFreePlan = subscription.planId === 'FREE' && !active;
     res.json({
       trialsEnabled: !cfg.openAccessMode && isTrialClaimKeyConfigured(),
@@ -3591,23 +3605,25 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
       }
 
       const identity = await collectTrialIdentity(tenant);
-      if (!identity.gstin && identity.storeHosts.length === 0) {
+      if (identity.verifiedStoreHosts.length === 0) {
         res.status(422).json({
-          error: 'To start the trial, add a valid GSTIN in Billing details or connect your store. This prevents repeat trials.',
-          code: 'ORGANISATION_IDENTITY_REQUIRED',
+          error:
+            'To start the trial, connect your Shopify or WooCommerce store and run one successful sync. This proves the store is yours and prevents repeat trials.',
+          code: 'STOREFRONT_VERIFICATION_REQUIRED',
           requestId: req.requestId,
         });
         return;
       }
 
       let claimGroups: string[][];
+      let softClaimGroups: string[][];
       try {
         claimGroups = [
           trialClaimVariants('tenant', tenant.id),
           trialClaimVariants('owner', actor.firebaseUid),
-          ...(identity.gstin ? [trialClaimVariants('gstin', identity.gstin)] : []),
-          ...identity.storeHosts.map((h) => trialClaimVariants('store', h)),
+          ...identity.verifiedStoreHosts.map((h) => trialClaimVariants('store', h)),
         ];
+        softClaimGroups = identity.gstin ? [trialClaimVariants('gstin', identity.gstin)] : [];
       } catch (err) {
         if (err instanceof TrialClaimKeyError) {
           logStructured('error', 'billing.trial.key_missing', { requestId: req.requestId });
@@ -3626,6 +3642,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
       const outcome = await store.startTrial({
         tenantId: tenant.id,
         claimGroups,
+        softClaimGroups,
         planId: TRIAL_PLAN_ID,
         startIso: window.startIso,
         endIso: window.endIso,

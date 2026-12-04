@@ -392,7 +392,7 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
                 : trial.used
                 ? 'You are on the Free plan. Your data is kept. Upgrade any time to restore Pro limits.'
                 : trial.needsOrganisationIdentity
-                ? 'No card needed. To start, save a valid GSTIN in the billing details below or connect your store.'
+                ? 'No card needed. To start, connect your Shopify or WooCommerce store and run one successful sync. This proves the store is yours and prevents repeat trials.'
                 : 'No card needed and nothing is charged automatically. When it ends you move to the Free plan and keep your data.'}
             </p>
           </div>

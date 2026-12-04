@@ -4,7 +4,9 @@
 -- NOT measured here (no data captured yet): risk-flag overrides, COD confirmation outcomes,
 -- false-positive rate, support requests. See docs/KPI_DASHBOARD_REQUIREMENTS.md.
 
-CREATE OR REPLACE VIEW public.kpi_trial_funnel AS
+-- DROP first: migration 202612040003 later redefines this view with different columns, and this file must stay re-runnable.
+DROP VIEW IF EXISTS public.kpi_trial_funnel;
+CREATE VIEW public.kpi_trial_funnel AS
 SELECT
   date_trunc('week', (s.notices_sent->>'trial_started')::timestamptz) AS cohort_week,
   COUNT(*) AS trials_activated,
