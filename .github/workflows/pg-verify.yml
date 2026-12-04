@@ -47,6 +47,25 @@ jobs:
           echo "APP_PW=$APP_PW" >> "$GITHUB_ENV"
           psql -d rto_ci -v ON_ERROR_STOP=1 -v app_password="$APP_PW" -f supabase/roles/runtime_role.sql
           psql -d rto_ci -Atc "select rolname||' super='||rolsuper||' bypassrls='||rolbypassrls from pg_roles where rolname='rtoiq_app'"
+      - name: Diagnostic - RLS behaviour of the runtime role with minimal seeded rows (psql)
+        continue-on-error: true
+        run: |
+          psql -d rto_ci -v ON_ERROR_STOP=1 -q <<'SQL'
+          insert into users (id, firebase_uid, email, display_name) values ('00000000-0000-0000-0000-0000000000a1','diag-a','a@x.test','A'),('00000000-0000-0000-0000-0000000000b1','diag-b','b@x.test','B');
+          insert into tenants (id, name, slug, owner_user_id) values ('00000000-0000-0000-0000-0000000000a2','TA','tenant-aaaa-store','00000000-0000-0000-0000-0000000000a1'),('00000000-0000-0000-0000-0000000000b2','TB','tenant-bbbb-store','00000000-0000-0000-0000-0000000000b1');
+          insert into tenant_members (tenant_id, user_id, role, status) values ('00000000-0000-0000-0000-0000000000a2','00000000-0000-0000-0000-0000000000a1','OWNER','ACTIVE'),('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b1','OWNER','ACTIVE');
+          insert into backups (tenant_id, backup_type, store_name) values ('00000000-0000-0000-0000-0000000000a2','manual','A'),('00000000-0000-0000-0000-0000000000b2','manual','B');
+          SQL
+          export PGPASSWORD="$APP_PW"
+          Q() { echo "== $1"; psql -h 127.0.0.1 -U rtoiq_app -d rto_ci -At -c "$1" 2>&1 | head -3; }
+          Q "select current_user, session_user, (select rolbypassrls from pg_roles where rolname=current_user)"
+          Q "select relname||' owner='||relowner::regrole||' rls='||relrowsecurity||' force='||relforcerowsecurity from pg_class where relname='backups'"
+          Q "select count(*) from backups"
+          Q "select count(*) from backups where tenant_id='00000000-0000-0000-0000-0000000000b2'"
+          Q "select count(*) from tenant_members"
+          Q "select count(*) from users"
+          Q "select policyname||' '||qual from pg_policies where tablename='backups'"
+          Q "show max_stack_depth"
       - name: Owner vs runtime-role store check (real PostgreSQL)
         id: rolecheck
         continue-on-error: true
