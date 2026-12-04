@@ -10,3 +10,11 @@ coverage/
 
 .vercel
 .env*
+
+# Audit tool: merchant data and results never go into Git
+audit_tool/input/**
+!audit_tool/input/.gitkeep
+audit_tool/output/**
+!audit_tool/output/.gitkeep
+__pycache__/
+.pytest_cache/

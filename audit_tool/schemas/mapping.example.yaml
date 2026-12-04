@@ -1,0 +1,29 @@
+# Copy to input/<merchant_id>/mapping.yaml and edit. Left side = header exactly as in the merchant file.
+merchant_id: M001
+date_format: dd/mm/yyyy        # or mm/dd/yyyy; ISO dates are always accepted
+columns:
+  AWB Code: shipment_id
+  Shipped Date: shipment_date
+  Courier Company: courier_name
+  Service: courier_service
+  Pickup Pincode: origin_pincode
+  Customer Pincode: destination_pincode
+  Payment Method: payment_mode
+  Order Total: order_value
+  Status: final_status
+  Freight Total: forward_shipping_charge
+  RTO Charges: return_shipping_charge
+  COD Charges: cod_charge
+  Attempts: attempt_count
+  First Attempt Date: first_attempt_at
+  Last Attempt Date: last_attempt_at
+  NDR Reason: failure_reason
+  Delivered Date: delivered_at
+  RTO Date: rto_at
+ignored_columns: []
+status_map:                    # raw value (case-insensitive) -> DELIVERED/RTO/PENDING/CANCELLED/LOST_DAMAGED
+  "RTO Delivered": RTO
+payment_map:
+  "Online": PREPAID
+courier_map:                   # raw value (case-insensitive) -> display name
+  "delhivery surface": Delhivery

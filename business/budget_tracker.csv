@@ -1,0 +1,10 @@
+date,item,category,classification,amount_inr,approved_by,notes
+2026-12-04,Repository audit and documentation,Internal work,₹0 — permitted,0,,Existing tools only
+2026-12-04,Python 3 + pandas + ReportLab (already installed in work container),Software,₹0 — permitted,0,,Open-source; check same on analyst laptop
+2026-12-04,matplotlib (open-source charts),Software,₹0 — permitted,0,,Free BSD-style licence; install only after approval
+2026-12-04,LinkedIn / Instagram / email outreach from existing accounts,Outreach,₹0 — permitted,0,,Manual sends only; no paid InMail or ads
+2026-12-04,Payment collection by UPI or bank transfer,Payments,Requires verification,0,,Confirm no fees on your account and GST/invoicing duty with a CA before first invoice
+2026-12-04,Video calls on an existing free plan,Calls,Requires verification,0,,Check free-plan time limits; phone call is the ₹0 fallback
+2026-12-04,Vercel Hobby for commercial SaaS,Hosting,Paid — prohibited,0,,Hobby terms are non-commercial; not used
+2026-12-04,Supabase / Vercel / Hostinger upgrades,Hosting,Paid — prohibited,0,,Not used in the experiment
+2026-12-04,Paid AI APIs or LinkedIn Sales Navigator,Tools,Paid — prohibited,0,,Not used
