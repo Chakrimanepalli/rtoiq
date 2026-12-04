@@ -14,6 +14,8 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://...`). Mandatory in production even in open-access mode; in-memory store is disabled in production. |
 | `DATABASE_SSL` | No | Defaults to `true` (`rejectUnauthorized: false` for managed pools; set `false` only for private VPC). |
 | `ENCRYPTION_KEY` | Yes | 64-char hex or base64 32-byte key (`openssl rand -hex 32`) for AES-256-GCM secrets & backups. Ephemeral fallback keys are disabled in production. |
+| `TRIAL_CLAIM_HMAC_KEY` | Yes when `RTOIQ_OPEN_ACCESS=false` | Random secret (>= 32 chars, `openssl rand -hex 32`) that pseudonymises free-trial abuse-prevention claims. Separate from `ENCRYPTION_KEY`. No fallback: trials return 503 and production startup fails without it. Rotate only as described in `docs/TRIAL_LIFECYCLE.md`. |
+| `TRIAL_CLAIM_HMAC_KEY_PREVIOUS` | Rotation | Comma-separated earlier trial-claim keys, used for lookup only so old claims keep blocking repeat trials. Do not remove while old claims should still count. |
 | `ENCRYPTION_KEY_ID` | No | Active key version identifier embedded in `v2:<keyId>:...` ciphertext (defaults to `k1`). |
 | `ENCRYPTION_KEY_PREVIOUS_ID` / `ENCRYPTION_KEY_PREVIOUS` | Rotation | Previous key version kept temporarily during zero-downtime `ENCRYPTION_KEY` rotation. |
 | `ENCRYPTION_KEYS_JSON` | Rotation | Optional JSON map (`{"k1":"...","k2":"..."}`) of historic keys for decryption during migration. |
@@ -21,6 +23,8 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `REDIS_URL` | Optional | `redis://` or `rediss://` endpoint for distributed rate limiting (rate limiter automatically uses shared Postgres buckets when `DATABASE_URL` is configured). |
 | `WEBHOOK_WORKER_ENABLED` | No | Set `false` on serverless hosts or when running a standalone worker (`default: true`). |
 | `WEBHOOK_WORKER_INTERVAL_MS` | No | Queue claim poll interval in milliseconds (`default: 1000`). |
+| `WEBHOOK_WORKER_BATCH_LIMIT` | No | Events claimed per batch by the cron drain (`default: 20`, max 200). |
+| `WEBHOOK_WORKER_BUDGET_MS` | No | Max wall time one `/api/cron/webhook-worker` call keeps draining (`default: 20000`, max 50000; keep below the platform function timeout). |
 | `RATE_LIMIT_*_MAX` | Optional | Override default window caps (`GENERAL`, `AUTH`, `CHECKOUT`, `EMAIL`, `WEBHOOK`, `EXPORT`, `SYNC`). |
 | `REQUIRE_WEBHOOK_SECRETS` | Prod auto | Defaults to `true` in staging/production. Forces `503` if webhook secret is missing. |
 | `SECURITY_CONTACT_EMAIL` | Recommended | Monitored disclosure email served in `/.well-known/security.txt` (defaults to `security@rtoiq.com`). |

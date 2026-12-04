@@ -1,4 +1,6 @@
 <!-- REQUIRES LEGAL REVIEW -->
+> **DRAFT — pending review by qualified Indian legal counsel. This text is not legal advice.**
+
 # Security Architecture & Vulnerability Disclosure Policy
 
 **Effective Version:** 2026-11-21

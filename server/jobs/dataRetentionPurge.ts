@@ -3,8 +3,10 @@ import { eraseFirestoreDataForUsers } from '../firebaseErasure.ts';
 import { logStructured } from '../logger.ts';
 import { getDataStore } from '../store.ts';
 import type { RetentionPurgeSummary } from '../types.ts';
+import { getTrialRetentionConfig } from '../trialRetention.ts';
 
 export interface DataRetentionJobResult extends RetentionPurgeSummary {
+  trialRetention: { claimsPurged: number; eventsPurged: number; enabled: boolean };
   firestoreErasure: {
     attemptedUsers: number;
     erasedUsers: number;
@@ -28,8 +30,29 @@ export async function runDataRetentionPurge(
   const summary = await store.purgeRetentionAndSoftDeleted(nowInput);
   const firestoreErasure = await eraseFirestoreDataForUsers(summary.purgedFirebaseUids);
 
+  const trialCfg = getTrialRetentionConfig();
+  for (const w of trialCfg.warnings) logStructured('warn', 'trial.retention.config_ignored', { reason: w });
+  const trialEnabled = trialCfg.claimRetentionDays !== null || trialCfg.eventRetentionDays !== null;
+  const trialPurged = trialEnabled
+    ? await store.purgeTrialRecords(
+        { claimRetentionDays: trialCfg.claimRetentionDays, eventRetentionDays: trialCfg.eventRetentionDays, dryRun: trialCfg.dryRun },
+        nowInput
+      )
+    : { claimsPurged: 0, eventsPurged: 0 };
+  if (trialEnabled) {
+    // Audit trail of every trial-retention run (counts and settings only, no identifiers).
+    logStructured('info', 'trial.retention.run', {
+      dryRun: trialCfg.dryRun,
+      claimRetentionDays: trialCfg.claimRetentionDays,
+      eventRetentionDays: trialCfg.eventRetentionDays,
+      claimsPurgedOrWouldPurge: trialPurged.claimsPurged,
+      eventsPurgedOrWouldPurge: trialPurged.eventsPurged,
+    });
+  }
+
   const result: DataRetentionJobResult = {
     ...summary,
+    trialRetention: { ...trialPurged, enabled: trialEnabled },
     firestoreErasure,
   };
 
@@ -41,6 +64,8 @@ export async function runDataRetentionPurge(
     expiredAuditLogsPurged: result.expiredAuditLogsPurged,
     hardDeletedUsers: result.hardDeletedUsers,
     hardDeletedTenants: result.hardDeletedTenants,
+    trialClaimsPurged: result.trialRetention.claimsPurged,
+    trialEventsPurged: result.trialRetention.eventsPurged,
     firestoreDeletedDocs: result.firestoreErasure.deletedDocsCount,
   });
 

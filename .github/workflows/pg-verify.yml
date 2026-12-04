@@ -1,0 +1,110 @@
+# Real-PostgreSQL verification (scratch database inside the runner only; no production access).
+# Runs on pushes to the staging-closure branch that touch the files below.
+name: pg-verify
+on:
+  push:
+    branches: [fix/staging-closure]
+    paths:
+      - '.github/workflows/pg-verify.yml'
+      - 'scripts/dev/pgRuntimeRoleCheck.mts'
+      - 'scripts/dev/pgRetentionCheck.mts'
+      - 'supabase/roles/**'
+      - 'supabase/migrations/**'
+      - 'server/storePg.ts'
+permissions:
+  contents: read
+
+jobs:
+  pg:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Create Supabase-style roles, database, apply all migrations in name order
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database rto_ci"
+          psql -d rto_ci -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;"
+          for f in $(ls supabase/migrations/*.sql | sort); do echo "apply $f"; psql -d rto_ci -v ON_ERROR_STOP=1 -q -f "$f" || { echo "MIGRATION FAILED: $f"; exit 1; }; done
+          psql -d rto_ci -Atc "select count(*) || ' public tables' from pg_tables where schemaname='public'"
+      - name: Apply least-privilege runtime role (scratch DB)
+        run: |
+          APP_PW=$(openssl rand -hex 12)
+          echo "::add-mask::$APP_PW"
+          echo "APP_PW=$APP_PW" >> "$GITHUB_ENV"
+          psql -d rto_ci -v ON_ERROR_STOP=1 -v app_password="$APP_PW" -f supabase/roles/runtime_role.sql
+          psql -d rto_ci -Atc "select rolname||' super='||rolsuper||' bypassrls='||rolbypassrls from pg_roles where rolname='rtoiq_app'"
+      - name: Diagnostic - RLS behaviour of the runtime role with minimal seeded rows (psql)
+        continue-on-error: true
+        run: |
+          psql -d rto_ci -v ON_ERROR_STOP=1 -q <<'SQL'
+          insert into users (id, firebase_uid, email, display_name) values ('00000000-0000-0000-0000-0000000000a1','diag-a','a@x.test','A'),('00000000-0000-0000-0000-0000000000b1','diag-b','b@x.test','B');
+          insert into tenants (id, name, slug, owner_user_id) values ('00000000-0000-0000-0000-0000000000a2','TA','tenant-aaaa-store','00000000-0000-0000-0000-0000000000a1'),('00000000-0000-0000-0000-0000000000b2','TB','tenant-bbbb-store','00000000-0000-0000-0000-0000000000b1');
+          insert into tenant_members (tenant_id, user_id, role, status) values ('00000000-0000-0000-0000-0000000000a2','00000000-0000-0000-0000-0000000000a1','OWNER','ACTIVE'),('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b1','OWNER','ACTIVE');
+          insert into backups (tenant_id, backup_type, store_name) values ('00000000-0000-0000-0000-0000000000a2','manual','A'),('00000000-0000-0000-0000-0000000000b2','manual','B');
+          SQL
+          export PGPASSWORD="$APP_PW"
+          Q() { echo "== $1"; psql -h 127.0.0.1 -U rtoiq_app -d rto_ci -At -c "$1" 2>&1 | head -3; }
+          Q "select current_user, session_user, (select rolbypassrls from pg_roles where rolname=current_user)"
+          Q "select relname||' owner='||relowner::regrole||' rls='||relrowsecurity||' force='||relforcerowsecurity from pg_class where relname='backups'"
+          Q "select count(*) from backups"
+          Q "select count(*) from backups where tenant_id='00000000-0000-0000-0000-0000000000b2'"
+          Q "select count(*) from tenant_members"
+          Q "select count(*) from users"
+          Q "select policyname||' '||qual from pg_policies where tablename='backups'"
+          Q "show max_stack_depth"
+      - name: Owner vs runtime-role store check (real PostgreSQL)
+        id: rolecheck
+        continue-on-error: true
+        env:
+          ADMIN_URL: postgres://postgres@127.0.0.1:5432/rto_ci
+        run: |
+          export APP_URL="postgres://rtoiq_app:${APP_PW}@127.0.0.1:5432/rto_ci"
+          node --experimental-strip-types scripts/dev/pgRuntimeRoleCheck.mts | tee /tmp/rolecheck.md
+      - name: Trial start transaction check (real PostgreSQL)
+        continue-on-error: true
+        run: node --experimental-strip-types scripts/dev/trialDbCheck.mts 127.0.0.1 5432 rto_ci 2>&1 | tail -30
+      - name: Platform backup and restore (pg_dump / pg_restore, server-matched tools) + row-count comparison
+        run: |
+          CID=$(docker ps -qf ancestor=postgres:16 | head -1); echo "service container: ${CID:0:12}"
+          docker exec "$CID" pg_dump --version
+          psql -c "drop database if exists rto_restored" -c "create database rto_restored"
+          docker exec "$CID" pg_dump -U postgres -Fc -d rto_ci > /tmp/rto.dump
+          ls -l /tmp/rto.dump | awk '{print "dump bytes:", $5}'
+          docker exec -i "$CID" pg_restore -U postgres -d rto_restored --no-owner --exit-on-error < /tmp/rto.dump
+          counts() { for t in $(psql -d "$1" -Atc "select tablename from pg_tables where schemaname='public' order by 1"); do echo "$t $(psql -d "$1" -Atc "select count(*) from public.$t")"; done; }
+          counts rto_ci > /tmp/c1.txt; counts rto_restored > /tmp/c2.txt
+          if diff /tmp/c1.txt /tmp/c2.txt; then echo "ROW COUNTS IDENTICAL across $(wc -l < /tmp/c1.txt) tables; total rows $(awk '{s+=$2} END{print s}' /tmp/c1.txt)"; else echo "ROW COUNT MISMATCH"; exit 1; fi
+          for d in rto_ci rto_restored; do echo "$d policies=$(psql -d $d -Atc "select count(*) from pg_policies") rls_tables=$(psql -d $d -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and c.relrowsecurity")"; done
+      - name: Runtime-role check against the RESTORED database
+        continue-on-error: true
+        env:
+          ADMIN_URL: postgres://postgres@127.0.0.1:5432/rto_restored
+        run: |
+          export APP_URL="postgres://rtoiq_app:${APP_PW}@127.0.0.1:5432/rto_restored"
+          node --experimental-strip-types scripts/dev/pgRuntimeRoleCheck.mts | tail -45
+      - name: EXPERIMENT - same check after the proposed SECURITY DEFINER helper fix (scratch DB only)
+        continue-on-error: true
+        env:
+          ADMIN_URL: postgres://postgres@127.0.0.1:5432/rto_ci
+        run: |
+          psql -d rto_ci -v ON_ERROR_STOP=1 -f supabase/roles/proposed_rls_helper_fix.sql
+          export APP_URL="postgres://rtoiq_app:${APP_PW}@127.0.0.1:5432/rto_ci"
+          node --experimental-strip-types scripts/dev/pgRuntimeRoleCheck.mts | awk '/^\| check/{n++} n==1{print}' | grep -E "^\| (check|---|I0|F)" | sed 's/ | / | /g'
+      - name: Retention check (if present)
+        continue-on-error: true
+        run: |
+          if [ -f scripts/dev/pgRetentionCheck.mts ]; then ADMIN_URL=postgres://postgres@127.0.0.1:5432/rto_ci node --experimental-strip-types scripts/dev/pgRetentionCheck.mts; else echo "no retention check yet"; fi

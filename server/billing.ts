@@ -796,7 +796,36 @@ export async function processRazorpayWebhook(params: {
       unixSecondsToIso(subEntity.current_end) ||
       new Date(Date.now() + defaultPeriodMs).toISOString();
 
-    if (eventType === 'subscription.authenticated') {
+    // A free trial is never cut short, or stretched with a payment grace window, by an unpaid or
+    // abandoned upgrade attempt. Only a successful payment (authenticated / charged / paid) replaces it.
+    const trialPreservedEvents = [
+      'payment.failed',
+      'subscription.pending',
+      'subscription.halted',
+      'subscription.cancelled',
+      'subscription.canceled',
+      'subscription.completed',
+    ];
+    if (existingSub.status === 'TRIALING' && trialPreservedEvents.includes(eventType)) {
+      await store.activateSubscriptionPlan({
+        tenantId,
+        planId: existingSub.planId,
+        billingCycle: existingSub.billingCycle,
+        status: 'TRIALING',
+        providerCustomerId: customerId || existingSub.providerCustomerId,
+        providerSubscriptionId: subscriptionId || existingSub.providerSubscriptionId,
+        providerOrderId: orderId || existingSub.providerOrderId,
+        periodStartIso: existingSub.currentPeriodStart,
+        periodEndIso: existingSub.currentPeriodEnd,
+        graceEndsIso: null,
+        cancelAtPeriodEnd: false,
+        canceledAtIso: null,
+        scheduledPlanId: null,
+        scheduledBillingCycle: null,
+        lastBillingEventAtIso: eventCreatedAtIso,
+        lastBillingEventType: eventType,
+      });
+    } else if (eventType === 'subscription.authenticated') {
       const keepActive =
         existingSub.status === 'ACTIVE' &&
         existingSub.planId !== 'FREE' &&

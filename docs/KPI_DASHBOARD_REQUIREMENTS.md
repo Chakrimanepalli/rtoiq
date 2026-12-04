@@ -4,7 +4,7 @@ Views in `supabase/migrations/202612040002_kpi_views.sql` (operator-only, aggreg
 
 | KPI | Source | Status |
 |---|---|---|
-| Trial activations, weekly cohort | `kpi_trial_funnel` | Available |
+| Trial activations, weekly cohort | `kpi_trial_funnel` (built from `trial_events`; survives organisation deletion) | Available after migration `202612040003` |
 | Trial → paid conversion | `kpi_trial_funnel.converted_to_paid` | Available |
 | Active merchants / month | `kpi_tenant_usage_monthly` | Available |
 | Subscription status mix | `kpi_subscription_status` | Available |
