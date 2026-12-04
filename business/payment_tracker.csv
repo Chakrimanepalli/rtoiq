@@ -1,0 +1,1 @@
+merchant_id,invoice_ref,quoted_price_inr,advance_requested_inr,advance_requested_date,advance_received_inr,advance_received_date,final_requested_inr,final_received_inr,final_received_date,payment_method,audit_delivery_date,repeat_purchase,objection,refusal_reason,notes

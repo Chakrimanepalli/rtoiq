@@ -5,6 +5,12 @@ import { decryptSecret, encryptSecret, sha256Hex } from './crypto.ts';
 import { SAAS_PLAN_CATALOG, type BillingCycle, type SaasPlanId } from './plansCatalog.ts';
 import { CURRENT_TERMS_VERSION } from '../src/legal/constants.ts';
 import { computeEntitlementsSnapshot } from './entitlements.ts';
+import {
+  TRIAL_STARTED_NOTICE_KEY,
+  TrialStartRejected,
+  type TrialStartInput,
+  type TrialStartOutcome,
+} from './trial.ts';
 import { formatGstDocumentNumber, getIndianFinancialYear } from './gst.ts';
 import { decryptInvoicePdfBuffer, encryptInvoicePdf, renderGstInvoicePdfBuffer } from './invoicePdf.ts';
 import type {
@@ -91,6 +97,11 @@ export interface SaasDataStore {
   }>;
   exportUserAccountData(userId: string): Promise<AccountExportBundle | null>;
   purgeRetentionAndSoftDeleted(nowInput?: Date): Promise<RetentionPurgeSummary>;
+  /** Opt-in purge of orphaned trial claims and old trial events (see server/trialRetention.ts). */
+  purgeTrialRecords(
+    input: { claimRetentionDays: number | null; eventRetentionDays: number | null; dryRun?: boolean },
+    nowInput?: Date
+  ): Promise<{ claimsPurged: number; eventsPurged: number; dryRun?: boolean }>;
 
   listUserTenants(
     userId: string
@@ -197,7 +208,10 @@ export interface SaasDataStore {
    * Atomically reserves trial-abuse keys for this tenant. Returns conflict when any key is
    * already held by a different tenant. Idempotent for the same tenant.
    */
-  claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }>;
+  /** Atomic: identity claims, one-trial marker and TRIALING subscription are committed together or not at all. */
+  startTrial(input: TrialStartInput): Promise<TrialStartOutcome<SubscriptionRecord>>;
+  /** Removes a lifecycle notice marker so a failed email can be retried on the next run. */
+  clearSubscriptionNotice(tenantId: string, noticeKey: string): Promise<void>;
   getIntegration(
     tenantId: string,
     workspaceId: string,
@@ -455,6 +469,8 @@ export class MemorySaasDataStore implements SaasDataStore {
   }
 
   reset(): void {
+    this.trialClaims = new Map();
+    this.trialStartFailureHook = undefined;
     this.users.clear();
     this.tenants.clear();
     this.members.clear();
@@ -752,6 +768,11 @@ export class MemorySaasDataStore implements SaasDataStore {
       })),
       organizations,
     };
+  }
+
+  async purgeTrialRecords(): Promise<{ claimsPurged: number; eventsPurged: number }> {
+    // The in-memory store keeps no claim timestamps or trial events; nothing to purge (tests/dev only).
+    return { claimsPurged: 0, eventsPurged: 0 };
   }
 
   async purgeRetentionAndSoftDeleted(nowInput: Date = new Date()): Promise<RetentionPurgeSummary> {
@@ -1915,14 +1936,72 @@ export class MemorySaasDataStore implements SaasDataStore {
     return next;
   }
 
-  async claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }> {
-    const keys = Array.from(new Set(claimKeys.filter(Boolean)));
-    for (const k of keys) {
-      const holder = this.trialClaims.get(k);
-      if (holder && holder !== tenantId) return { ok: false };
+  /** Test-only seam: lets failure-injection tests throw mid-way through startTrial. */
+  trialStartFailureHook?: (stage: 'after_claims' | 'after_activation') => void;
+
+  async startTrial(input: TrialStartInput): Promise<TrialStartOutcome<SubscriptionRecord>> {
+    // Creates the default FREE row if needed. Everything after this point is synchronous (no awaits),
+    // so concurrent callers cannot interleave; a thrown error restores the snapshot below.
+    await this.getSubscriptionAndEntitlements(input.tenantId);
+    const subBefore = this.subscriptions.get(input.tenantId);
+    if (!subBefore) throw new Error('Subscription row missing.');
+    const claimsBefore = new Map(this.trialClaims);
+    try {
+      const endMs = Date.parse(subBefore.currentPeriodEnd);
+      if (subBefore.status === 'TRIALING' && Number.isFinite(endMs) && endMs > Date.now()) {
+        throw new TrialStartRejected('ALREADY_ACTIVE');
+      }
+      if (subBefore.noticesSent[TRIAL_STARTED_NOTICE_KEY]) throw new TrialStartRejected('ALREADY_USED');
+      if (subBefore.planId !== 'FREE') throw new TrialStartRejected('NOT_ELIGIBLE');
+
+      for (const group of input.claimGroups) {
+        for (const key of group) {
+          const holder = this.trialClaims.get(key);
+          if (holder && holder !== input.tenantId) throw new TrialStartRejected('CLAIM_CONFLICT');
+        }
+      }
+      for (const group of input.claimGroups) {
+        if (group[0]) this.trialClaims.set(group[0], input.tenantId);
+      }
+      for (const group of input.softClaimGroups || []) {
+        if (group[0] && !this.trialClaims.has(group[0])) this.trialClaims.set(group[0], input.tenantId);
+      }
+      this.trialStartFailureHook?.('after_claims');
+
+      const next: SubscriptionRecord = {
+        ...subBefore,
+        planId: input.planId,
+        billingCycle: 'MONTHLY',
+        status: 'TRIALING',
+        currentPeriodStart: input.startIso,
+        currentPeriodEnd: input.endIso,
+        gracePeriodEndsAt: null,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
+        scheduledPlanId: null,
+        scheduledBillingCycle: null,
+        lastBillingEventAt: input.startIso,
+        lastBillingEventType: 'trial.started',
+        noticesSent: { ...subBefore.noticesSent, [TRIAL_STARTED_NOTICE_KEY]: input.startIso },
+        updatedAt: nowIso(),
+      };
+      this.subscriptions.set(input.tenantId, next);
+      this.trialStartFailureHook?.('after_activation');
+      return { status: 'STARTED', subscription: next };
+    } catch (err) {
+      this.subscriptions.set(input.tenantId, subBefore);
+      this.trialClaims = claimsBefore;
+      if (err instanceof TrialStartRejected) return { status: err.reason };
+      throw err;
     }
-    for (const k of keys) this.trialClaims.set(k, tenantId);
-    return { ok: true };
+  }
+
+  async clearSubscriptionNotice(tenantId: string, noticeKey: string): Promise<void> {
+    const existing = this.subscriptions.get(tenantId);
+    if (!existing || !(noticeKey in existing.noticesSent)) return;
+    const rest = { ...existing.noticesSent };
+    delete rest[noticeKey];
+    this.subscriptions.set(tenantId, { ...existing, noticesSent: rest });
   }
 
   async markSubscriptionNoticeSent(

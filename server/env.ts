@@ -25,6 +25,8 @@ export interface ServerConfig {
   publicAppUrl: string;
   corsAllowedOrigins: string[];
   databaseUrl: string;
+  /** Optional system-role URL (rtoiq_system) for cross-tenant jobs; falls back to databaseUrl. */
+  systemDatabaseUrl: string;
   databaseSsl: boolean;
   encryptionKeyHexOrBase64: string;
   firebaseProjectId: string;
@@ -144,6 +146,7 @@ export function getServerConfig(): ServerConfig {
     publicAppUrl,
     corsAllowedOrigins: Array.from(new Set(corsAllowedOrigins)),
     databaseUrl: String(process.env.DATABASE_URL || '').trim(),
+    systemDatabaseUrl: String(process.env.SYSTEM_DATABASE_URL || '').trim(),
     databaseSsl: String(process.env.DATABASE_SSL || 'true').trim().toLowerCase() !== 'false',
     encryptionKeyHexOrBase64: String(process.env.ENCRYPTION_KEY || '').trim(),
     firebaseProjectId: String(
@@ -241,6 +244,8 @@ export const REQUIRED_PROD_CLIENT_ENV_VARS = [
   'VITE_FIREBASE_APP_ID',
 ] as const;
 
+export const CRON_SECRET_MIN_LENGTH = 32;
+
 export const REQUIRED_PROD_ENV_VARS = [
   ...REQUIRED_PROD_SERVER_ENV_VARS,
   ...REQUIRED_PROD_CLIENT_ENV_VARS,
@@ -257,11 +262,16 @@ export function findMissingProductionServerVars(cfg: ServerConfig = getServerCon
   if (!cfg.databaseUrl) missing.push('DATABASE_URL');
   if (!cfg.encryptionKeyHexOrBase64) missing.push('ENCRYPTION_KEY');
   if (!cfg.firebaseProjectId) missing.push('FIREBASE_PROJECT_ID');
+  // Scheduled jobs (retention purge, billing maintenance, webhook worker) authenticate with this secret.
+  // Without it every cron route answers 503 and nothing runs, so it is required in every production mode.
+  if (cfg.cronSecret.length < CRON_SECRET_MIN_LENGTH) missing.push('CRON_SECRET');
 
   if (cfg.openAccessMode) {
     return missing;
   }
 
+  // Dedicated secret for pseudonymising free-trial abuse-prevention claims (no fallback; see docs/TRIAL_LIFECYCLE.md).
+  if (String(process.env.TRIAL_CLAIM_HMAC_KEY || '').trim().length < 32) missing.push('TRIAL_CLAIM_HMAC_KEY');
   if (!cfg.firebaseClientEmail) missing.push('FIREBASE_CLIENT_EMAIL');
   if (!cfg.firebasePrivateKey) missing.push('FIREBASE_PRIVATE_KEY');
   if (!cfg.razorpayKeyId) missing.push('RAZORPAY_KEY_ID');

@@ -18,6 +18,7 @@ Configure all of the following in **Vercel Project Settings -> Environment Varia
 - `DATABASE_URL=postgres://...` *(mandatory even in open-access mode; in-memory fallback is disabled in production)*
 - `DATABASE_SSL=true`
 - `ENCRYPTION_KEY=<64-hex-or-base64-32-byte-secret>` *(mandatory; generate with `openssl rand -hex 32`)*
+- `TRIAL_CLAIM_HMAC_KEY=<random >=32 chars>` *(required when `RTOIQ_OPEN_ACCESS=false`; `openssl rand -hex 32`; separate from `ENCRYPTION_KEY`; see `docs/TRIAL_LIFECYCLE.md` before rotating)*
 - `CRON_SECRET=<random-32+-byte-secret>` *(mandatory; Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` to `/api/cron/*`)*
 - `REQUIRE_WEBHOOK_SECRETS=true`
 - `SECURITY_CONTACT_EMAIL=security@rtoiq.com`

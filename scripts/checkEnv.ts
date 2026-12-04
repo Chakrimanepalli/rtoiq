@@ -72,7 +72,7 @@ export function validateLiveProductionEnv(): { ok: boolean; missing: string[] } 
       );
     }
   }
-  if (!cfg.cronSecret) {
+  if (!cfg.cronSecret && !missing.includes('CRON_SECRET')) {
     missing.push('CRON_SECRET');
   }
 

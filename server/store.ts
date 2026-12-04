@@ -91,7 +91,7 @@ export function getDataStore(): SaasDataStore {
 
   if (cfg.databaseUrl && !cfg.isTest) {
     try {
-      activeStore = new PostgresSaasDataStore(cfg.databaseUrl, cfg.databaseSsl);
+      activeStore = new PostgresSaasDataStore(cfg.databaseUrl, cfg.databaseSsl, cfg.systemDatabaseUrl || undefined);
       return activeStore;
     } catch {
       throw new DatabaseUnavailableError('Failed to initialize PostgreSQL connection pool.');

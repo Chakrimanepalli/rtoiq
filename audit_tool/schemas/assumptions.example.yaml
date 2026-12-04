@@ -1,0 +1,8 @@
+# Merchant-approved cost assumptions. Used ONLY when approved_by and approved_on are filled in.
+# Applied only to RTO shipments that have no recorded value; results are labelled ESTIMATED.
+approved_by: ""        # merchant contact who approved, e.g. "Founder, by email"
+approved_on: ""        # YYYY-MM-DD
+return_shipping_charge_per_rto: 70
+forward_shipping_charge_per_rto: 75
+packaging_cost_per_rto: 15
+notes: ""

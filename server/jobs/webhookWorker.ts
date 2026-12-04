@@ -115,54 +115,64 @@ export async function runWebhookWorkerBatch(options?: {
       }
       processedCount += 1;
     } catch (err) {
-      const errMessage = err instanceof Error ? err.message : String(err);
-      const nextRetryCount = job.retryCount + 1;
-      const maxRetries = job.maxRetries ?? 5;
+      try {
+        const errMessage = err instanceof Error ? err.message : String(err);
+        const nextRetryCount = job.retryCount + 1;
+        const maxRetries = job.maxRetries ?? 5;
 
-      if (nextRetryCount >= maxRetries) {
-        const deadAt = now.toISOString();
-        await store.updateWebhookEventStatus(job.tenantId, job.id, {
-          status: 'DEAD_LETTER',
-          retryCount: nextRetryCount,
-          lastError: errMessage.slice(0, 500),
-          deadLetteredAt: deadAt,
-        });
-        await store.recordAuditLog({
+        if (nextRetryCount >= maxRetries) {
+          const deadAt = now.toISOString();
+          await store.updateWebhookEventStatus(job.tenantId, job.id, {
+            status: 'DEAD_LETTER',
+            retryCount: nextRetryCount,
+            lastError: errMessage.slice(0, 500),
+            deadLetteredAt: deadAt,
+          });
+          await store.recordAuditLog({
+            tenantId: job.tenantId,
+            workspaceId: job.workspaceId,
+            actorUserId: null,
+            actorLabel: `worker:${job.source}`,
+            actorRole: 'SYSTEM',
+            action: `webhook.${job.source}.dead_letter`,
+            resourceType: 'webhook_event',
+            resourceId: job.id,
+            detail: `Moved to dead-letter after ${nextRetryCount} attempts: ${errMessage.slice(0, 200)}`,
+            ipHash: '',
+            requestId: '',
+          });
+          deadLetteredCount += 1;
+        } else {
+          const nextRetryAt = new Date(
+            now.getTime() + computeWebhookBackoffMs(nextRetryCount)
+          ).toISOString();
+          await store.updateWebhookEventStatus(job.tenantId, job.id, {
+            status: 'RETRYING',
+            retryCount: nextRetryCount,
+            lastError: errMessage.slice(0, 500),
+            nextRetryAt,
+          });
+          retryingCount += 1;
+        }
+
+        logStructured('warn', 'webhook.worker.job_failed', {
+          eventId: job.id,
           tenantId: job.tenantId,
-          workspaceId: job.workspaceId,
-          actorUserId: null,
-          actorLabel: `worker:${job.source}`,
-          actorRole: 'SYSTEM',
-          action: `webhook.${job.source}.dead_letter`,
-          resourceType: 'webhook_event',
-          resourceId: job.id,
-          detail: `Moved to dead-letter after ${nextRetryCount} attempts: ${errMessage.slice(0, 200)}`,
-          ipHash: '',
-          requestId: '',
-        });
-        deadLetteredCount += 1;
-      } else {
-        const nextRetryAt = new Date(
-          now.getTime() + computeWebhookBackoffMs(nextRetryCount)
-        ).toISOString();
-        await store.updateWebhookEventStatus(job.tenantId, job.id, {
-          status: 'RETRYING',
+          source: job.source,
           retryCount: nextRetryCount,
-          lastError: errMessage.slice(0, 500),
-          nextRetryAt,
+          maxRetries,
+          deadLettered: nextRetryCount >= maxRetries,
+          error: errMessage,
         });
-        retryingCount += 1;
+      } catch (bookkeepingErr) {
+        // Never let one job's failed bookkeeping abort the rest of the batch. The job's 60s lease expires
+        // and it is claimed again, so it is retried rather than lost.
+        logStructured('error', 'webhook.worker.bookkeeping_failed', {
+          eventId: job.id,
+          tenantId: job.tenantId,
+          error: bookkeepingErr instanceof Error ? bookkeepingErr.message : String(bookkeepingErr),
+        });
       }
-
-      logStructured('warn', 'webhook.worker.job_failed', {
-        eventId: job.id,
-        tenantId: job.tenantId,
-        source: job.source,
-        retryCount: nextRetryCount,
-        maxRetries,
-        deadLettered: nextRetryCount >= maxRetries,
-        error: errMessage,
-      });
     }
   }
 
@@ -172,6 +182,47 @@ export async function runWebhookWorkerBatch(options?: {
     retryingCount,
     deadLetteredCount,
   };
+}
+
+/**
+ * Drains the queue for a bounded time: repeated batches until a batch comes back short/empty or the budget is spent.
+ * Used by the cron endpoint so one invocation clears a backlog instead of 20 events per trigger.
+ * Env: WEBHOOK_WORKER_BATCH_LIMIT (default 20, max 200), WEBHOOK_WORKER_BUDGET_MS (default 20000, max 50000).
+ */
+export async function drainWebhookQueue(options?: {
+  bus?: RealtimeEventBus | null;
+  now?: () => Date;
+  batchLimit?: number;
+  budgetMs?: number;
+  processorOverrideForTest?: WebhookJobProcessorFn;
+}): Promise<WebhookWorkerBatchResult & { batches: number; budgetExhausted: boolean }> {
+  const clamp = (v: number, lo: number, hi: number, d: number) =>
+    Number.isFinite(v) && v > 0 ? Math.max(lo, Math.min(hi, Math.floor(v))) : d;
+  const limit = clamp(options?.batchLimit ?? Number(process.env.WEBHOOK_WORKER_BATCH_LIMIT), 1, 200, 20);
+  const budgetMs = clamp(options?.budgetMs ?? Number(process.env.WEBHOOK_WORKER_BUDGET_MS), 1000, 50_000, 20_000);
+  const started = Date.now();
+  const total = { claimedCount: 0, processedCount: 0, retryingCount: 0, deadLetteredCount: 0 };
+  let batches = 0;
+  let budgetExhausted = false;
+  for (;;) {
+    const r = await runWebhookWorkerBatch({
+      bus: options?.bus,
+      limit,
+      now: options?.now?.(),
+      processorOverrideForTest: options?.processorOverrideForTest,
+    });
+    batches += 1;
+    total.claimedCount += r.claimedCount;
+    total.processedCount += r.processedCount;
+    total.retryingCount += r.retryingCount;
+    total.deadLetteredCount += r.deadLetteredCount;
+    if (r.claimedCount < limit) break;
+    if (Date.now() - started >= budgetMs) {
+      budgetExhausted = true;
+      break;
+    }
+  }
+  return { ...total, batches, budgetExhausted };
 }
 
 export function scheduleWebhookWorkerTick(bus?: RealtimeEventBus | null): void {

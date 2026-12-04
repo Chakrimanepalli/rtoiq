@@ -19,6 +19,8 @@ import {
 import type { CreateGstInvoiceInput, SaasDataStore } from './storeMemory.ts';
 import { logStructured } from './logger.ts';
 import { buildPgPoolConfig } from './pgPoolConfig.ts';
+import { TrialStartRejected, type TrialStartInput, type TrialStartOutcome } from './trial.ts';
+import { startTrialInTx } from './trialStartPg.ts';
 import type {
   AccountExportBundle,
   AuditLogRecord,
@@ -142,19 +144,56 @@ function mapWorkspace(r: Record<string, unknown>): WorkspaceRecord {
 
 export class PostgresSaasDataStore implements SaasDataStore {
   readonly driver = 'postgres' as const;
+  /** Tenant runtime pool (DATABASE_URL). Every tenant-data query runs in a transaction with context set. */
   private pool: Pool;
+  /**
+   * System runtime pool (SYSTEM_DATABASE_URL, role rtoiq_system). Used ONLY by the fixed set of
+   * cross-tenant methods below (pre-tenant lookups by hashed token/key/slug, background workers,
+   * crons, rate limiting). Never handed to route handlers. Falls back to the tenant pool when unset,
+   * which keeps today's single-URL deployments working unchanged.
+   */
+  private sys: Pool;
 
-  constructor(databaseUrl: string, sslEnabled: boolean) {
+  constructor(databaseUrl: string, sslEnabled: boolean, systemDatabaseUrl?: string) {
     this.pool = new Pool(buildPgPoolConfig(databaseUrl, sslEnabled));
-    this.pool.on('error', (err) => {
-      logStructured('warn', 'pg.pool_error', {
-        error: err.message,
+    this.sys = systemDatabaseUrl && systemDatabaseUrl !== databaseUrl
+      ? new Pool(buildPgPoolConfig(systemDatabaseUrl, sslEnabled))
+      : this.pool;
+    for (const p of new Set([this.pool, this.sys])) {
+      p.on('error', (err) => {
+        logStructured('warn', 'pg.pool_error', {
+          error: err.message,
+        });
       });
-    });
+    }
   }
 
+  /** The system pool: used for rate limiting, realtime NOTIFY and readiness pings. */
   getPgPool(): Pool | null {
-    return this.pool;
+    return this.sys;
+  }
+
+  /** Closes both pools (tests and scripts). */
+  async close(): Promise<void> {
+    await this.pool.end();
+    if (this.sys !== this.pool) await this.sys.end();
+  }
+
+  /**
+   * Runs fn in a transaction on the tenant pool with server-derived identity context. Values come
+   * only from verified auth (Firebase uid from a verified ID token, user id from our own lookup),
+   * never from request bodies. set_config(..., true) scopes them to this transaction.
+   */
+  private async withUserCtx<T>(
+    ctx: { userId?: string | null; firebaseUid?: string | null },
+    fn: (client: PoolClient) => Promise<T>
+  ): Promise<T> {
+    return this.withTenantTx(null, ctx.userId || null, async (c) => {
+      if (ctx.firebaseUid) {
+        await c.query(`SELECT set_config('app.current_firebase_uid', $1, true)`, [ctx.firebaseUid]);
+      }
+      return fn(c);
+    });
   }
 
   private async withTenantTx<T>(
@@ -190,30 +229,31 @@ export class PostgresSaasDataStore implements SaasDataStore {
   async ping() {
     const started = Date.now();
     await this.pool.query('SELECT 1');
+    if (this.sys !== this.pool) await this.sys.query('SELECT 1');
     return { ok: true, driver: 'postgres' as const, latencyMs: Date.now() - started };
   }
 
   async getUserByFirebaseUid(firebaseUid: string): Promise<UserRecord | null> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withUserCtx({ firebaseUid }, (c) => c.query(
       'SELECT * FROM public.users WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1',
       [firebaseUid]
-    );
+    ));
     return rows[0] ? mapUser(rows[0]) : null;
   }
 
   async isFirebaseUidSoftDeleted(firebaseUid: string): Promise<boolean> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withUserCtx({ firebaseUid }, (c) => c.query(
       'SELECT 1 FROM public.users WHERE firebase_uid = $1 AND deleted_at IS NOT NULL LIMIT 1',
       [firebaseUid]
-    );
+    ));
     return rows.length > 0;
   }
 
   async getUserById(userId: string): Promise<UserRecord | null> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withUserCtx({ userId }, (c) => c.query(
       'SELECT * FROM public.users WHERE id = $1 AND deleted_at IS NULL LIMIT 1',
       [userId]
-    );
+    ));
     return rows[0] ? mapUser(rows[0]) : null;
   }
 
@@ -226,7 +266,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }) {
     const existing = await this.getUserByFirebaseUid(input.firebaseUid);
     if (existing) {
-      const { rows } = await this.pool.query(
+      const { rows } = await this.withUserCtx({ userId: existing.id }, (c) => c.query(
         `UPDATE public.users
          SET email = $2, email_verified = $3, display_name = $4, mfa_enrolled = (mfa_enrolled OR $5)
          WHERE id = $1
@@ -238,7 +278,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
           input.displayName || existing.displayName,
           input.mfaEnrolled,
         ]
-      );
+      ));
       const user = mapUser(rows[0]);
       const tenants = await this.listUserTenants(user.id);
       if (tenants.length > 0) {
@@ -252,15 +292,15 @@ export class PostgresSaasDataStore implements SaasDataStore {
       const createdOrg = await this.createTenant(user.id, {
         name: `${user.displayName}'s Store`,
       });
-      await this.pool.query('UPDATE public.users SET active_tenant_id = $2 WHERE id = $1', [
+      await this.withUserCtx({ userId: user.id }, (c) => c.query('UPDATE public.users SET active_tenant_id = $2 WHERE id = $1', [
         user.id,
         createdOrg.tenant.id,
-      ]);
+      ]));
       user.activeTenantId = createdOrg.tenant.id;
       return { user, ...createdOrg, isNewUser: false };
     }
 
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withUserCtx({ firebaseUid: input.firebaseUid }, (c) => c.query(
       `INSERT INTO public.users (firebase_uid, email, email_verified, display_name, mfa_enrolled, dpdp_consent_at, dpdp_consent_version)
        VALUES ($1, $2, $3, $4, $5, NOW(), $6)
        RETURNING *`,
@@ -272,21 +312,21 @@ export class PostgresSaasDataStore implements SaasDataStore {
         input.mfaEnrolled,
         CURRENT_TERMS_VERSION,
       ]
-    );
+    ));
     const user = mapUser(rows[0]);
     const createdOrg = await this.createTenant(user.id, {
       name: `${user.displayName}'s Store`,
     });
-    await this.pool.query('UPDATE public.users SET active_tenant_id = $2 WHERE id = $1', [
+    await this.withUserCtx({ userId: user.id }, (c) => c.query('UPDATE public.users SET active_tenant_id = $2 WHERE id = $1', [
       user.id,
       createdOrg.tenant.id,
-    ]);
+    ]));
     user.activeTenantId = createdOrg.tenant.id;
     return { user, ...createdOrg, isNewUser: true };
   }
 
   async revokeUserSessions(userId: string): Promise<void> {
-    await this.pool.query('UPDATE public.users SET revoked_before = NOW() WHERE id = $1', [userId]);
+    await this.withUserCtx({ userId }, (c) => c.query('UPDATE public.users SET revoked_before = NOW() WHERE id = $1', [userId]));
   }
 
   async recordDpdpConsent(
@@ -295,13 +335,13 @@ export class PostgresSaasDataStore implements SaasDataStore {
   ): Promise<{ consentedAt: string; version: string }> {
     const cleanVersion =
       String(version || CURRENT_TERMS_VERSION).trim().slice(0, 32) || CURRENT_TERMS_VERSION;
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withUserCtx({ userId }, (c) => c.query(
       `UPDATE public.users
        SET dpdp_consent_at = NOW(), dpdp_consent_version = $2
        WHERE id = $1
        RETURNING dpdp_consent_at, dpdp_consent_version`,
       [userId, cleanVersion]
-    );
+    ));
     return {
       consentedAt: iso(rows[0]?.dpdp_consent_at) || new Date().toISOString(),
       version: String(rows[0]?.dpdp_consent_version || cleanVersion),
@@ -309,10 +349,10 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async setUserDisabled(userId: string, disabled: boolean): Promise<void> {
-    await this.pool.query(
+    await this.withUserCtx({ userId }, (c) => c.query(
       'UPDATE public.users SET disabled_at = CASE WHEN $2 THEN NOW() ELSE NULL END WHERE id = $1',
       [userId, disabled]
-    );
+    ));
   }
 
   async deleteUserAccount(userId: string): Promise<{
@@ -383,16 +423,17 @@ export class PostgresSaasDataStore implements SaasDataStore {
       purgedSoloTenantIds.push(t.id);
     }
 
-    await this.pool.query(
+    // Cross-tenant: the user's memberships in every tenant are revoked (system role).
+    await this.sys.query(
       `UPDATE public.tenant_members SET status = 'REVOKED', deleted_at = NOW() WHERE user_id = $1`,
       [userId]
     );
-    await this.pool.query(
+    await this.withUserCtx({ userId }, (c) => c.query(
       `UPDATE public.users
        SET email = $2, display_name = 'Deleted User', disabled_at = NOW(), revoked_before = NOW(), deleted_at = NOW(), deletion_scheduled_for = $3
        WHERE id = $1`,
       [userId, `deleted+${userId.slice(0, 8)}@redacted.invalid`, scheduledFor]
-    );
+    ));
     return {
       deleted: true,
       deletionScheduledFor: scheduledFor,
@@ -457,6 +498,45 @@ export class PostgresSaasDataStore implements SaasDataStore {
     };
   }
 
+  async purgeTrialRecords(
+    input: { claimRetentionDays: number | null; eventRetentionDays: number | null; dryRun?: boolean },
+    nowInput: Date = new Date()
+  ): Promise<{ claimsPurged: number; eventsPurged: number; dryRun?: boolean }> {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    let claimsPurged = 0;
+    let eventsPurged = 0;
+    // One transaction (system role). Dry run executes the exact same DELETEs and rolls back, so the
+    // reported counts are what a real run would delete at this moment.
+    const c = await this.sys.connect();
+    let broken = false;
+    try {
+      await c.query('BEGIN');
+      if (input.claimRetentionDays) {
+        const cutoff = new Date(nowInput.getTime() - input.claimRetentionDays * DAY_MS).toISOString();
+        // Only claims whose organisation no longer exists: a live account keeps its own claims.
+        const r = await c.query(
+          `DELETE FROM public.trial_claims c
+           WHERE c.claimed_at < $1::timestamptz
+             AND NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = c.tenant_id)`,
+          [cutoff]
+        );
+        claimsPurged = r.rowCount || 0;
+      }
+      if (input.eventRetentionDays) {
+        const cutoff = new Date(nowInput.getTime() - input.eventRetentionDays * DAY_MS).toISOString();
+        const r = await c.query('DELETE FROM public.trial_events WHERE occurred_at < $1::timestamptz', [cutoff]);
+        eventsPurged = r.rowCount || 0;
+      }
+      await c.query(input.dryRun ? 'ROLLBACK' : 'COMMIT');
+    } catch (err) {
+      await c.query('ROLLBACK').catch(() => { broken = true; });
+      throw err;
+    } finally {
+      c.release(broken);
+    }
+    return { claimsPurged, eventsPurged, dryRun: Boolean(input.dryRun) };
+  }
+
   async purgeRetentionAndSoftDeleted(nowInput: Date = new Date()): Promise<RetentionPurgeSummary> {
     const ranAt = nowInput.toISOString();
     let expiredBackupsPurged = 0;
@@ -468,7 +548,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     const purgedFirebaseUids: string[] = [];
 
     // 1. Apply per-plan and per-tenant retention caps to active tenants
-    const { rows: activeTenants } = await this.pool.query(
+    const { rows: activeTenants } = await this.sys.query(
       `SELECT t.id, t.retention_days_orders, t.retention_days_audit,
               t.retention_days_webhooks, t.retention_days_backups,
               COALESCE(s.plan_id, 'FREE') AS plan_id
@@ -534,7 +614,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     }
 
     // 2. Hard-purge soft-deleted solo tenants whose 30-day window has elapsed (anonymize GST invoices first)
-    const { rows: expiredTenants } = await this.pool.query(
+    const { rows: expiredTenants } = await this.sys.query(
       `SELECT id FROM public.tenants
        WHERE deleted_at IS NOT NULL AND deletion_scheduled_for IS NOT NULL AND deletion_scheduled_for <= $1::timestamptz`,
       [ranAt]
@@ -554,7 +634,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     }
 
     // 3. Hard-purge soft-deleted users past 30-day window
-    const { rows: expiredUsers } = await this.pool.query(
+    const { rows: expiredUsers } = await this.sys.query(
       `SELECT id, firebase_uid FROM public.users
        WHERE deleted_at IS NOT NULL AND deletion_scheduled_for IS NOT NULL AND deletion_scheduled_for <= $1::timestamptz`,
       [ranAt]
@@ -563,7 +643,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
       const uId = String(row.id);
       const fbUid = row.firebase_uid ? String(row.firebase_uid) : '';
       if (fbUid) purgedFirebaseUids.push(fbUid);
-      const delRes = await this.pool.query('DELETE FROM public.users WHERE id = $1', [uId]);
+      const delRes = await this.sys.query('DELETE FROM public.users WHERE id = $1', [uId]);
       hardDeletedUsers += delRes.rowCount || 0;
     }
 
@@ -580,14 +660,14 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async listUserTenants(userId: string) {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withUserCtx({ userId }, (c) => c.query(
       `SELECT t.*, tm.role, tm.status
        FROM public.tenant_members tm
        JOIN public.tenants t ON t.id = tm.tenant_id
        WHERE tm.user_id = $1 AND tm.status = 'ACTIVE' AND tm.deleted_at IS NULL AND t.deleted_at IS NULL
        ORDER BY t.created_at ASC`,
       [userId]
-    );
+    ));
     return rows.map((r) => ({
       tenant: mapTenant(r),
       role: String(r.role) as TenantRole,
@@ -596,7 +676,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async getTenantMembership(tenantId: string, userId: string) {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withTenantTx(tenantId, userId, (c) => c.query(
       `SELECT t.*, tm.id AS member_id, tm.role, tm.status, tm.email_alerts_opt_in, tm.invited_by, tm.joined_at, u.email, u.display_name
        FROM public.tenants t
        JOIN public.tenant_members tm ON tm.tenant_id = t.id
@@ -604,7 +684,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
        WHERE t.id = $1 AND tm.user_id = $2 AND t.deleted_at IS NULL AND tm.deleted_at IS NULL AND tm.status = 'ACTIVE'
        LIMIT 1`,
       [tenantId, userId]
-    );
+    ));
     if (!rows[0]) return null;
     const r = rows[0];
     return {
@@ -626,15 +706,16 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async getTenantById(tenantId: string): Promise<TenantRecord | null> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.withTenantTx(tenantId, null, (c) => c.query(
       'SELECT * FROM public.tenants WHERE id = $1 AND deleted_at IS NULL LIMIT 1',
       [tenantId]
-    );
+    ));
     return rows[0] ? mapTenant(rows[0]) : null;
   }
 
+  /** Cross-tenant by nature (slug uniqueness, public slug resolution): system role. */
   async getTenantBySlug(slug: string): Promise<TenantRecord | null> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.sys.query(
       'SELECT * FROM public.tenants WHERE slug = $1 AND deleted_at IS NULL LIMIT 1',
       [slug.trim().toLowerCase()]
     );
@@ -650,10 +731,12 @@ export class PostgresSaasDataStore implements SaasDataStore {
       slug = `${slugBase.slice(0, 40)}-${crypto.randomBytes(2).toString('hex')}`;
     }
 
-    return this.withTenantTx(null, userId, async (client) => {
+    // The id is generated here so the tenant context can be set BEFORE the insert (RLS WITH CHECK).
+    const newTenantId = crypto.randomUUID();
+    return this.withTenantTx(newTenantId, userId, async (client) => {
       const tRes = await client.query(
-        `INSERT INTO public.tenants (slug, name, owner_user_id, billing_email, default_currency)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO public.tenants (id, slug, name, owner_user_id, billing_email, default_currency)
+         VALUES ($6, $1, $2, $3, $4, $5)
          RETURNING *`,
         [
           slug,
@@ -661,10 +744,10 @@ export class PostgresSaasDataStore implements SaasDataStore {
           userId,
           user.email,
           input.currency || 'INR',
+          newTenantId,
         ]
       );
       const tenant = mapTenant(tRes.rows[0]);
-      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [tenant.id]);
 
       await client.query(
         `INSERT INTO public.tenant_members (tenant_id, user_id, role, status, email_alerts_opt_in)
@@ -984,7 +1067,8 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async acceptTenantInvitation(tokenHash: string, user: UserRecord) {
-    const { rows } = await this.pool.query(
+    // Pre-tenant lookup by hashed token: system role.
+    const { rows } = await this.sys.query(
       'SELECT * FROM public.tenant_invitations WHERE token_hash = $1 LIMIT 1',
       [tokenHash]
     );
@@ -992,7 +1076,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     if (!inv) throw new Error('Invitation token is invalid.');
     if (inv.status !== 'PENDING') throw new Error(`Invitation is ${String(inv.status).toLowerCase()}.`);
     if (new Date(inv.expires_at).getTime() < Date.now()) {
-      await this.pool.query(`UPDATE public.tenant_invitations SET status = 'EXPIRED' WHERE id = $1`, [
+      await this.sys.query(`UPDATE public.tenant_invitations SET status = 'EXPIRED' WHERE id = $1`, [
         inv.id,
       ]);
       throw new Error('Invitation has expired.');
@@ -1089,8 +1173,9 @@ export class PostgresSaasDataStore implements SaasDataStore {
     });
   }
 
+  /** Pre-tenant lookup by hashed API key: system role. */
   async findActiveApiKeyByHash(keyHash: string) {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.sys.query(
       `SELECT k.*, t.id AS t_id, t.slug AS t_slug, t.name AS t_name, t.owner_user_id AS t_owner,
               t.billing_email AS t_billing_email, t.legal_name AS t_legal_name,
               t.billing_address AS t_billing_address, t.billing_state_code AS t_billing_state_code,
@@ -1112,7 +1197,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     );
     if (!rows[0]) return null;
     const r = rows[0];
-    await this.pool.query('UPDATE public.tenant_api_keys SET last_used_at = NOW() WHERE id = $1', [
+    await this.sys.query('UPDATE public.tenant_api_keys SET last_used_at = NOW() WHERE id = $1', [
       r.id,
     ]);
     return {
@@ -1392,7 +1477,8 @@ export class PostgresSaasDataStore implements SaasDataStore {
     limit = 20,
     nowIsoInput = new Date().toISOString()
   ): Promise<StoredWebhookEvent[]> {
-    const client = await this.pool.connect();
+    // Cross-tenant worker queue: system role.
+    const client = await this.sys.connect();
     let brokenConnection = false;
     try {
       await client.query('BEGIN');
@@ -1520,8 +1606,8 @@ export class PostgresSaasDataStore implements SaasDataStore {
     workspaceId: string;
     expiresAt: string;
   }): Promise<void> {
-    await this.pool.query('DELETE FROM public.stream_tickets WHERE expires_at <= NOW()');
-    await this.pool.query(
+    await this.sys.query('DELETE FROM public.stream_tickets WHERE expires_at <= NOW()');
+    await this.sys.query(
       `INSERT INTO public.stream_tickets (ticket_hash, user_id, tenant_id, workspace_id, expires_at)
        VALUES ($1, $2, $3, $4, $5::timestamptz)
        ON CONFLICT (ticket_hash) DO UPDATE SET
@@ -1538,7 +1624,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     tenantId: string;
     workspaceId: string;
   } | null> {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.sys.query(
       `DELETE FROM public.stream_tickets
        WHERE ticket_hash = $1 AND expires_at > NOW()
        RETURNING user_id, tenant_id, workspace_id`,
@@ -2061,7 +2147,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
     const subId = String(providerSubscriptionId || '').trim();
     const ordId = String(providerOrderId || '').trim();
     if (!subId && !ordId) return null;
-    const { rows } = await this.pool.query(
+    const { rows } = await this.sys.query(
       `SELECT * FROM public.subscriptions
        WHERE ($1 <> '' AND provider_subscription_id = $1)
           OR ($2 <> '' AND provider_order_id = $2)
@@ -2074,7 +2160,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
   async listAllSubscriptions(): Promise<
     Array<{ subscription: SubscriptionRecord; tenant: TenantRecord }>
   > {
-    const { rows } = await this.pool.query(
+    const { rows } = await this.sys.query(
       `SELECT s.*,
               t.id AS t_id, t.slug AS t_slug, t.name AS t_name, t.owner_user_id AS t_owner,
               t.billing_email AS t_billing_email, t.legal_name AS t_legal_name,
@@ -2272,34 +2358,28 @@ export class PostgresSaasDataStore implements SaasDataStore {
     });
   }
 
-  async claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }> {
-    const keys = Array.from(new Set(claimKeys.filter(Boolean)));
-    if (keys.length === 0) return { ok: true };
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
-        `INSERT INTO public.trial_claims (claim_key, tenant_id)
-         SELECT k, $2::uuid FROM unnest($1::text[]) AS k
-         ON CONFLICT (claim_key) DO NOTHING`,
-        [keys, tenantId]
-      );
-      const conflicts = await client.query(
-        'SELECT 1 FROM public.trial_claims WHERE claim_key = ANY($1::text[]) AND tenant_id <> $2::uuid LIMIT 1',
-        [keys, tenantId]
-      );
-      if ((conflicts.rowCount || 0) > 0) {
-        await client.query('ROLLBACK');
-        return { ok: false };
+  async startTrial(input: TrialStartInput): Promise<TrialStartOutcome<SubscriptionRecord>> {
+    // One retry for lock-order deadlocks / serialisation failures; everything else surfaces.
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const row = await this.withTenantTx(input.tenantId, null, (c) => startTrialInTx(c, input));
+        return { status: 'STARTED', subscription: this.mapSubscriptionRow(row) };
+      } catch (err) {
+        if (err instanceof TrialStartRejected) return { status: err.reason };
+        const code = (err as { code?: string }).code;
+        if (attempt === 0 && (code === '40P01' || code === '40001')) continue;
+        throw err;
       }
-      await client.query('COMMIT');
-      return { ok: true };
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      throw err;
-    } finally {
-      client.release();
     }
+  }
+
+  async clearSubscriptionNotice(tenantId: string, noticeKey: string): Promise<void> {
+    await this.withTenantTx(tenantId, null, async (c) => {
+      await c.query(
+        `UPDATE public.subscriptions SET notices_sent = COALESCE(notices_sent, '{}'::jsonb) - $2::text WHERE tenant_id = $1`,
+        [tenantId, noticeKey]
+      );
+    });
   }
 
   async markSubscriptionNoticeSent(
@@ -2411,7 +2491,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
   ): Promise<BillingCheckoutSessionRecord | null> {
     const clean = String(providerId || '').trim();
     if (!clean) return null;
-    const { rows } = await this.pool.query(
+    const { rows } = await this.sys.query(
       `SELECT * FROM public.billing_checkout_sessions
        WHERE provider_subscription_id = $1 OR provider_order_id = $1
        ORDER BY created_at DESC LIMIT 1`,
@@ -2421,7 +2501,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async completeCheckoutSession(sessionId: string): Promise<void> {
-    await this.pool.query(
+    await this.sys.query(
       `UPDATE public.billing_checkout_sessions SET status = 'COMPLETED' WHERE id = $1`,
       [sessionId]
     );

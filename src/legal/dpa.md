@@ -1,4 +1,6 @@
 <!-- REQUIRES LEGAL REVIEW -->
+> **DRAFT — pending review by qualified Indian legal counsel. This text is not legal advice.**
+
 # Data Processing Addendum (DPDP Act 2023 & GDPR)
 
 **Effective Version:** 2026-11-21

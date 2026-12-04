@@ -12,7 +12,7 @@
 | Product / UX | 8 | Wide feature set; 7,000-line `App.tsx` should be split over time |
 
 ## Changed in this review
-1. `supabase/migrations/202611290001_security_hardening.sql`: RLS enabled on `billing_checkout_sessions`, `invoice_sequences`, `rate_limit_buckets`, `stream_tickets`, `plans`; anon/authenticated access revoked on the first four.
+1. `supabase/migrations/202611290003_security_hardening.sql`: RLS enabled on `billing_checkout_sessions`, `invoice_sequences`, `rate_limit_buckets`, `stream_tickets`, `plans`; anon/authenticated access revoked on the first four.
 2. `src/utils/persistence.ts`: `MAX_CLOUD_ORDERS_PER_ACCOUNT` (25,000) enforced in `prepareCloudOrderSync`; overflow is reported as skipped rows, never silently dropped.
 3. `src/App.tsx`: sync message mentions the limit. `src/utils/cloudLimit.test.ts` covers it.
 
