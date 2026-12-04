@@ -6,7 +6,7 @@ Read with `FINAL_PRELAUNCH_AUDIT.md`. Each item says what is true, who it affect
 | # | Limitation | Impact | Action |
 |---|---|---|---|
 | V1 | `npm ci`, lint, vitest, build and smoke were **never run** on this branch (no npm registry in the audit sandbox) | Breakages in lint/build/new tests undetected | Run CI before merge (gate) |
-| V1b | CI secret scan (Gitleaks) failed on a permissions error, fixed in `ci.yml` but not yet re-run; it will likely flag the committed Firebase web key (F-10/F15) | CI red until you decide | Owner decision in audit F15 |
+| V1b | CI never got past the Gitleaks step: a token-permission error on PRs (fixed in `ci.yml`) and a real `generic-api-key` hit on test fixtures (fixed + `.gitleaksignore`, see audit F15). Neither fix has run on GitHub yet | CI red or unproven | Re-run CI; check Gitleaks passes and that `npm ci`/lint/test/build actually execute |
 | V2 | HTTP routes, auth/OWNER checks, billing UI, `/api/health` 503 and cron authentication were not exercised | Route-level regressions possible | Staging plan T1–T14, L1–L2 |
 | V3 | Real Razorpay (test or live), real email delivery, Vercel crons and the GitHub worker workflow were not run | Integration behaviour unproven | Staging plan B*, L*, W* |
 | V4 | Cross-tenant tests were run at **DB** level only | A missing `tenantId` filter in app code would not be caught | Staging T12; code-review rule |
