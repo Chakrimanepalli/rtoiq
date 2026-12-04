@@ -89,6 +89,19 @@ async function flows(role: string, url: string, ownerStore: any) {
       if (r.rows[0].n !== 0) throw new Error(`visible: ${r.rows[0].n} rows of tenant B`);
     });
   }
+  await step('I00 diagnostic: why are rows visible? (is_tenant_authorized + membership view in A context)', async () => {
+    const c = await pool.connect();
+    try {
+      await c.query('BEGIN'); await c.query(`SELECT set_config('app.current_tenant_id',$1,true)`, [A.tenant.id]);
+      let note = '';
+      for (const [label, q] of [['authz(B)', `SELECT public.is_tenant_authorized('${B.tenant.id}') v`], ['backups(B)', `SELECT count(*)::int v FROM public.backups WHERE tenant_id='${B.tenant.id}'`], ['members(B)', `SELECT count(*)::int v FROM public.tenant_members WHERE tenant_id='${B.tenant.id}'`], ['users with empty uid', `SELECT count(*)::int v FROM public.users WHERE firebase_uid IS NULL OR firebase_uid=''`]] as const) {
+        await c.query('SAVEPOINT s');
+        try { const r = await c.query(q); note += `${label}=${r.rows[0].v}; `; await c.query('RELEASE SAVEPOINT s'); }
+        catch (e: any) { note += `${label}=ERR(${String(e.message).slice(0, 40)}); `; await c.query('ROLLBACK TO SAVEPOINT s'); }
+      }
+      await c.query('ROLLBACK'); return note;
+    } finally { c.release(); }
+  });
   await step('I02 no tenant context sees 0 backups', async () => { const r = await inCtx(null, 'SELECT count(*)::int n FROM public.backups'); if (r.rows[0].n !== 0) throw new Error(`visible: ${r.rows[0].n}`); });
   await step('I03 A-context cannot INSERT a row for tenant B', async () => {
     let blocked = false; let why = '';
