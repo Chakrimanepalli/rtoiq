@@ -1,6 +1,6 @@
 # Local Audit Tool — Implementation Plan (for approval)
 
-Status: **PLAN ONLY. Nothing below is built.** Waiting for explicit approval (Step 7).
+Status: **Approved 2026-12-04 (with matplotlib) and built.** See `audit_tool/README.md`.
 
 ## Goal
 An offline Python command-line tool that turns one merchant's anonymised shipment CSV into a validation report, analysis tables, charts and a PDF audit report. No network, no database, no RTOIQ app, no Firebase.
