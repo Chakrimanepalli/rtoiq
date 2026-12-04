@@ -49,3 +49,32 @@ Only these three documents, on branch `audit/vercel-deploy-readiness` (from `pre
 3. In Vercel, confirm which project owns `rtoiq.com`/`www.rtoiq.com`; then decide about the two others (I deleted nothing).
 4. Decide the runtime DB role and retention windows for `trial_claims`/`trial_events`.
 5. Stand up staging and run `STAGING_RELEASE_CHECKLIST.md`.
+
+---
+
+## Third pass (2026-12-04): staging readiness and security closure
+
+**Decision: CONDITIONAL GO FOR STAGING.** Not "APPROVED FOR STAGING", not production.
+
+Why not BLOCKED: staging can run the app as it runs today (owner role, app-level tenant scoping), CI is green (PR #3 and PR #4), the migrations apply cleanly on real PostgreSQL 16.16, trial start/concurrency/HMAC rotation pass on real PostgreSQL, and a pg_dump/pg_restore round trip keeps identical rows and policies.
+Why not APPROVED: payments, emails, Firebase sign-in, storefront sync, expiry, app-level restore and a deployed cron call were never run; the DB-level isolation check FAILS for the non-owner role.
+
+### Conditions before the staging environment is trusted
+1. Staging uses its own Supabase, Firebase and test-mode payment/email keys; runs as the owner role (do NOT switch `DATABASE_URL` to `rtoiq_app`).
+2. Complete the NOT VERIFIED rows in `STAGING_RELEASE_CHECKLIST.md` section 4 and record evidence.
+3. Treat DB-level tenant isolation as absent; add a staging cross-tenant API test for every route family.
+
+### Before any production review
+- Fix the RLS design (non-recursive helper, split system role), explain the `backups` cross-tenant result, re-run `pgRuntimeRoleCheck.mts` until all rtoiq_app checks pass (`RUNTIME_ROLE_DESIGN.md`).
+- Counsel sign-off on retention (`TRIAL_RETENTION_PROPOSAL.md`: 24 months claims, 36 months events), then set the env vars on staging first.
+- Owner confirms Vercel ownership (`VERCEL_OWNERSHIP_CHECKLIST.md`), and approves/declines Firebase restrictions (`FIREBASE_USAGE_AND_VALIDATION.md`).
+- Merge PR #3 → #4 → #2 → #1 yourself after review; I merged nothing.
+
+### Status table
+| Area | Status |
+|---|---|
+| Dependency audit | PASS in CI (unmerged) |
+| Firebase | Mapped; restrictions not applied (owner approval) |
+| Vercel | Checklist ready; dashboard evidence needed |
+| Runtime security | FAIL for non-owner role; retention opt-in code done; platform restore PASS (scratch) |
+| Staging | Checklist executed as far as safely possible; 9 rows NOT VERIFIED |

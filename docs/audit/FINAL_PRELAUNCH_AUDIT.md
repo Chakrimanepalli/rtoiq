@@ -324,3 +324,17 @@ Decision remains **not production-ready**; staging only.
 - Evidence and detail: `RTOIQ_DEPLOYMENT_READINESS.md` (second pass), checklist in `STAGING_RELEASE_CHECKLIST.md`.
 
 **Decision: CONDITIONAL GO FOR STAGING. Not READY FOR PRODUCTION REVIEW** (no staging evidence; PRs unmerged).
+
+---
+
+## 9. Third-pass update (2026-12-04): staging readiness and security closure
+
+Evidence: GitHub Actions `pg-verify` run 47388074212 (PostgreSQL 16.16 service container, scratch DB) and CI run 47388786391 on PR #4 (Gitleaks, npm ci, lint, 171/171 tests, build, audit:prod 0 vulnerabilities all success).
+
+- **F18 (open, High): the runtime DB role is effectively the owner and RLS is not a working second layer.** `rtoiq_app` (NOBYPASSRLS) cannot run signup/login/trial start; `is_tenant_authorized()` recurses; in CI `backups` rows of another tenant were readable/updatable under that role, cause unexplained. App-level scoping is the only guard. Remediation in `RUNTIME_ROLE_DESIGN.md`.
+- **F19 (mitigated in code, off by default): trial retention.** Opt-in purge for orphaned `trial_claims` (proposed 24 months) and old `trial_events` (36 months) with floors; 7 real-PG checks pass; counsel review pending (`TRIAL_RETENTION_PROPOSAL.md`).
+- **F20 (partly closed): real-PostgreSQL verification.** Migrations apply cleanly; trial start 23/23; HMAC rotation PASS; pg_dump/pg_restore round trip identical (30 tables, 104 rows, 24 policies, 29 RLS tables). App-level backup restore, payments, email, Firebase sign-in, storefront sync and expiry NOT VERIFIED.
+- **F21 (open): Firebase key** has no referrer restriction (observed); mapping and a staging-only validation plan written; nothing changed.
+- **F22 (open): Vercel ownership** unconfirmed; checklist written.
+
+**Decision: CONDITIONAL GO FOR STAGING.** Production NO-GO: runtime-role gap, missing staging evidence, unmerged PRs, counsel review outstanding.
