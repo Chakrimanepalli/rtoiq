@@ -499,29 +499,42 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async purgeTrialRecords(
-    input: { claimRetentionDays: number | null; eventRetentionDays: number | null },
+    input: { claimRetentionDays: number | null; eventRetentionDays: number | null; dryRun?: boolean },
     nowInput: Date = new Date()
-  ): Promise<{ claimsPurged: number; eventsPurged: number }> {
+  ): Promise<{ claimsPurged: number; eventsPurged: number; dryRun?: boolean }> {
     const DAY_MS = 24 * 60 * 60 * 1000;
     let claimsPurged = 0;
     let eventsPurged = 0;
-    if (input.claimRetentionDays) {
-      const cutoff = new Date(nowInput.getTime() - input.claimRetentionDays * DAY_MS).toISOString();
-      // Only claims whose organisation no longer exists: a live account keeps its own claims.
-      const r = await this.sys.query(
-        `DELETE FROM public.trial_claims c
-         WHERE c.claimed_at < $1::timestamptz
-           AND NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = c.tenant_id)`,
-        [cutoff]
-      );
-      claimsPurged = r.rowCount || 0;
+    // One transaction (system role). Dry run executes the exact same DELETEs and rolls back, so the
+    // reported counts are what a real run would delete at this moment.
+    const c = await this.sys.connect();
+    let broken = false;
+    try {
+      await c.query('BEGIN');
+      if (input.claimRetentionDays) {
+        const cutoff = new Date(nowInput.getTime() - input.claimRetentionDays * DAY_MS).toISOString();
+        // Only claims whose organisation no longer exists: a live account keeps its own claims.
+        const r = await c.query(
+          `DELETE FROM public.trial_claims c
+           WHERE c.claimed_at < $1::timestamptz
+             AND NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = c.tenant_id)`,
+          [cutoff]
+        );
+        claimsPurged = r.rowCount || 0;
+      }
+      if (input.eventRetentionDays) {
+        const cutoff = new Date(nowInput.getTime() - input.eventRetentionDays * DAY_MS).toISOString();
+        const r = await c.query('DELETE FROM public.trial_events WHERE occurred_at < $1::timestamptz', [cutoff]);
+        eventsPurged = r.rowCount || 0;
+      }
+      await c.query(input.dryRun ? 'ROLLBACK' : 'COMMIT');
+    } catch (err) {
+      await c.query('ROLLBACK').catch(() => { broken = true; });
+      throw err;
+    } finally {
+      c.release(broken);
     }
-    if (input.eventRetentionDays) {
-      const cutoff = new Date(nowInput.getTime() - input.eventRetentionDays * DAY_MS).toISOString();
-      const r = await this.sys.query('DELETE FROM public.trial_events WHERE occurred_at < $1::timestamptz', [cutoff]);
-      eventsPurged = r.rowCount || 0;
-    }
-    return { claimsPurged, eventsPurged };
+    return { claimsPurged, eventsPurged, dryRun: Boolean(input.dryRun) };
   }
 
   async purgeRetentionAndSoftDeleted(nowInput: Date = new Date()): Promise<RetentionPurgeSummary> {

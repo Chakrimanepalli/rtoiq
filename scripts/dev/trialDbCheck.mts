@@ -7,6 +7,8 @@ import net from 'node:net';
 const HOST = process.argv[2] || '127.0.0.1';
 const PORT = Number(process.argv[3] || 55432);
 const DB = process.argv[4] || 'rto_sb';
+// Role for the trial transactions (TX_USER=rtoiq_app runs them under the tenant runtime role; trust auth, scratch DB only).
+const TX_USER = process.env.TX_USER || 'postgres';
 process.env.TRIAL_CLAIM_HMAC_KEY = 'c'.repeat(44);
 // Fake fixture assembled at runtime so no secret-shaped literal sits in source (keeps the Gitleaks scan meaningful).
 process.env.ENCRYPTION_KEY = ['11223344', '55667788', '9900aabb', 'ccddeeff'].join('').repeat(2);
@@ -16,12 +18,12 @@ const T = await import(R + 'trial.ts');
 
 class PgConn {
   sock!: net.Socket; buf = Buffer.alloc(0); waiters: Array<(m: { t: string; b: Buffer }) => void> = []; q: Array<{ t: string; b: Buffer }> = [];
-  static async open(): Promise<PgConn> {
+  static async open(user = TX_USER): Promise<PgConn> {
     const c = new PgConn();
     c.sock = net.connect(PORT, HOST);
     await new Promise((r) => c.sock.once('connect', r));
     c.sock.on('data', (d) => { c.buf = Buffer.concat([c.buf, d]); c.drain(); });
-    const params = Buffer.from(`user\0postgres\0database\0${DB}\0\0`);
+    const params = Buffer.from(`user\0${user}\0database\0${DB}\0\0`);
     const len = 8 + params.length; const m = Buffer.alloc(len);
     m.writeInt32BE(len, 0); m.writeInt32BE(196608, 4); params.copy(m, 8); c.sock.write(m);
     for (;;) { const x = await c.next(); if (x.t === 'R' && x.b.readInt32BE(0) !== 0) throw new Error('auth not trust'); if (x.t === 'Z') break; if (x.t === 'E') throw new Error('startup error'); }
@@ -54,7 +56,7 @@ class PgConn {
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, extra = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  [' + extra + ']' : ''}`); };
-const admin = await PgConn.open();
+const admin = await PgConn.open('postgres');
 const uuid = () => crypto.randomUUID();
 const mkTenant = async (label: string) => {
   const uid = uuid(), tid = uuid();

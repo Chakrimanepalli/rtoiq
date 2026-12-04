@@ -9,6 +9,8 @@ export const TRIAL_EVENT_RETENTION_MIN_DAYS = 730;
 export interface TrialRetentionConfig {
   claimRetentionDays: number | null;
   eventRetentionDays: number | null;
+  /** TRIAL_RETENTION_DRY_RUN=true: count what would be deleted, delete nothing. */
+  dryRun: boolean;
   /** Human-readable reasons for ignored values (for logs). */
   warnings: string[];
 }
@@ -33,6 +35,7 @@ export function getTrialRetentionConfig(env: NodeJS.ProcessEnv = process.env): T
   return {
     claimRetentionDays: parseDays(env.TRIAL_CLAIM_RETENTION_DAYS, TRIAL_CLAIM_RETENTION_MIN_DAYS, 'TRIAL_CLAIM_RETENTION_DAYS', warnings),
     eventRetentionDays: parseDays(env.TRIAL_EVENT_RETENTION_DAYS, TRIAL_EVENT_RETENTION_MIN_DAYS, 'TRIAL_EVENT_RETENTION_DAYS', warnings),
+    dryRun: /^(1|true|yes)$/i.test(String(env.TRIAL_RETENTION_DRY_RUN ?? '').trim()),
     warnings,
   };
 }

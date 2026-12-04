@@ -20,4 +20,9 @@ describe('trial retention config', () => {
     expect(c.warnings).toHaveLength(2);
     expect(getTrialRetentionConfig({ TRIAL_CLAIM_RETENTION_DAYS: '0' } as unknown as NodeJS.ProcessEnv).claimRetentionDays).toBeNull();
   });
+  it('dry run is off by default and only true for an explicit truthy value', () => {
+    expect(getTrialRetentionConfig({} as unknown as NodeJS.ProcessEnv).dryRun).toBe(false);
+    expect(getTrialRetentionConfig({ TRIAL_RETENTION_DRY_RUN: 'true' } as unknown as NodeJS.ProcessEnv).dryRun).toBe(true);
+    expect(getTrialRetentionConfig({ TRIAL_RETENTION_DRY_RUN: 'no' } as unknown as NodeJS.ProcessEnv).dryRun).toBe(false);
+  });
 });

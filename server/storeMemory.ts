@@ -99,9 +99,9 @@ export interface SaasDataStore {
   purgeRetentionAndSoftDeleted(nowInput?: Date): Promise<RetentionPurgeSummary>;
   /** Opt-in purge of orphaned trial claims and old trial events (see server/trialRetention.ts). */
   purgeTrialRecords(
-    input: { claimRetentionDays: number | null; eventRetentionDays: number | null },
+    input: { claimRetentionDays: number | null; eventRetentionDays: number | null; dryRun?: boolean },
     nowInput?: Date
-  ): Promise<{ claimsPurged: number; eventsPurged: number }>;
+  ): Promise<{ claimsPurged: number; eventsPurged: number; dryRun?: boolean }>;
 
   listUserTenants(
     userId: string

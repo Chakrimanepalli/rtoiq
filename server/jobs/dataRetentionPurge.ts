@@ -35,10 +35,20 @@ export async function runDataRetentionPurge(
   const trialEnabled = trialCfg.claimRetentionDays !== null || trialCfg.eventRetentionDays !== null;
   const trialPurged = trialEnabled
     ? await store.purgeTrialRecords(
-        { claimRetentionDays: trialCfg.claimRetentionDays, eventRetentionDays: trialCfg.eventRetentionDays },
+        { claimRetentionDays: trialCfg.claimRetentionDays, eventRetentionDays: trialCfg.eventRetentionDays, dryRun: trialCfg.dryRun },
         nowInput
       )
     : { claimsPurged: 0, eventsPurged: 0 };
+  if (trialEnabled) {
+    // Audit trail of every trial-retention run (counts and settings only, no identifiers).
+    logStructured('info', 'trial.retention.run', {
+      dryRun: trialCfg.dryRun,
+      claimRetentionDays: trialCfg.claimRetentionDays,
+      eventRetentionDays: trialCfg.eventRetentionDays,
+      claimsPurgedOrWouldPurge: trialPurged.claimsPurged,
+      eventsPurgedOrWouldPurge: trialPurged.eventsPurged,
+    });
+  }
 
   const result: DataRetentionJobResult = {
     ...summary,

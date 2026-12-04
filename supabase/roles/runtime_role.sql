@@ -70,5 +70,5 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE O
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO rtoiq_app;
 
 -- Pin the search path so object resolution cannot be hijacked.
-ALTER ROLE rtoiq_app    SET search_path = public, pg_catalog;
-ALTER ROLE rtoiq_system SET search_path = public, pg_catalog;
+ALTER ROLE rtoiq_app    SET search_path = pg_catalog, public;
+ALTER ROLE rtoiq_system SET search_path = pg_catalog, public;
