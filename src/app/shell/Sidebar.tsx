@@ -219,7 +219,7 @@ export function Sidebar(p: SidebarProps) {
         {!collapsed && (
           <>
             <WorkspaceSwitcher {...p.workspace} />
-            <p className="text-xs text-fg-subtle -mt-2">Signed in as {p.roleLabel}</p>
+            <p className="text-xs text-fg-subtle -mt-2 truncate" title={p.roleLabel}>Access: {p.roleLabel}</p>
           </>
         )}
 
