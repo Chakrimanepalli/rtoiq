@@ -26,6 +26,8 @@ export interface BillingMaintenanceSummary {
   trial: {
     remindersSent: number;
     trialsEnded: number;
+    /** Tenants skipped after an unexpected error during trial processing (retried on the next run). */
+    errors: number;
   };
 }
 
@@ -39,6 +41,11 @@ async function sendIdempotentLifecycleNotice(params: {
   severity: 'high' | 'medium' | 'info';
   auditAction: string;
   nowIso: string;
+  /**
+   * Trial notices only: if the email throws or the provider reports a failed delivery, release the
+   * marker so the next run retries. Existing notices keep their original at-most-once behaviour.
+   */
+  retryOnFailure?: boolean;
 }): Promise<boolean> {
   const store = getDataStore();
   const marked = await store.markSubscriptionNoticeSent(
@@ -52,18 +59,35 @@ async function sendIdempotentLifecycleNotice(params: {
 
   const recipient = String(params.tenant.billingEmail || '').trim();
   if (recipient) {
-    const result = await dispatchAlertEmail({
-      tenantId: params.tenant.id,
-      recipients: [recipient],
-      subject: params.subject,
-      title: params.title,
-      message: params.message,
-      severity: params.severity,
-      category: 'billing',
-      storeName: params.tenant.name,
-      triggeredBy: 'Billing Maintenance Worker',
-    });
-    await store.recordEmailDelivery(result);
+    let failed = false;
+    try {
+      const result = await dispatchAlertEmail({
+        tenantId: params.tenant.id,
+        recipients: [recipient],
+        subject: params.subject,
+        title: params.title,
+        message: params.message,
+        severity: params.severity,
+        category: 'billing',
+        storeName: params.tenant.name,
+        triggeredBy: 'Billing Maintenance Worker',
+      });
+      await store.recordEmailDelivery(result);
+      // provider 'none' means email is not configured: nothing to retry.
+      if (params.retryOnFailure && !result.delivered && result.provider !== 'none') failed = true;
+    } catch (err) {
+      if (!params.retryOnFailure) throw err;
+      failed = true;
+      logStructured('warn', 'billing.trial.notice_email_failed', {
+        tenantId: params.tenant.id,
+        noticeKey: params.noticeKey,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+    if (failed) {
+      await store.clearSubscriptionNotice(params.tenant.id, params.noticeKey);
+      return false;
+    }
   }
 
   await store.recordAuditLog({
@@ -98,6 +122,7 @@ async function sendTrialEndedNotice(
     severity: 'info',
     auditAction: 'billing.trial.ended',
     nowIso,
+    retryOnFailure: true,
   });
 }
 
@@ -122,7 +147,7 @@ export async function runBillingMaintenance(
       graceEnding: 0,
       downgraded: 0,
     },
-    trial: { remindersSent: 0, trialsEnded: 0 },
+    trial: { remindersSent: 0, trialsEnded: 0, errors: 0 },
   };
 
   const entries = await store.listAllSubscriptions();
@@ -139,61 +164,72 @@ export async function runBillingMaintenance(
     const previousPlanName = SAAS_PLAN_CATALOG[sub.planId]?.name || sub.planId;
 
     // 0. Free trial lifecycle (no payment is ever taken here; nothing is deleted).
-    if (sub.status === 'TRIALING') {
-      if (Number.isFinite(periodEndMs) && periodEndMs <= nowMs) {
-        // Day 15: move to Free. Data is kept; only plan limits change.
-        const endedSub = await store.activateSubscriptionPlan({
-          tenantId: tenant.id,
-          planId: 'FREE',
-          billingCycle: sub.billingCycle,
-          status: 'EXPIRED',
-          periodStartIso: sub.currentPeriodStart,
-          periodEndIso: sub.currentPeriodEnd,
-          graceEndsIso: null,
-          cancelAtPeriodEnd: false,
-          canceledAtIso: null,
-          scheduledPlanId: null,
-          scheduledBillingCycle: null,
-          lastBillingEventAtIso: nowIso,
-          lastBillingEventType: 'trial.expired',
-        });
-        summary.downgradedToFree += 1;
-        const sentEnded = await sendTrialEndedNotice(tenant, endedSub, nowIso);
-        if (sentEnded) summary.trial.trialsEnded += 1;
-      } else {
-        const due = dueTrialReminders(sub, nowMs);
-        // If the job ran late, send only the most recent reminder and quietly mark the earlier ones.
-        for (let i = 0; i < due.length; i += 1) {
-          const reminder = due[i];
-          if (i < due.length - 1) {
-            await store.markSubscriptionNoticeSent(tenant.id, reminder.key, nowIso);
-            continue;
-          }
-          const daysLeft = Math.max(1, Math.ceil((periodEndMs - nowMs) / DAY_MS));
-          const sentReminder = await sendIdempotentLifecycleNotice({
-            tenant,
-            subscription: sub,
-            noticeKey: reminder.key,
-            subject: `Your RTOIQ free trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`,
-            title: `Free trial: day ${reminder.day} of 14`,
-            message: `Your 14-day RTOIQ trial for ${tenant.name} ends on ${sub.currentPeriodEnd.slice(
-              0,
-              10
-            )} (UTC). Upgrade any time in Billing Settings to keep Pro features. If you do nothing, your workspace moves to the Free plan; your data is kept and you are not charged.`,
-            severity: reminder.day === 14 ? 'high' : 'info',
-            auditAction: `billing.trial.reminder_day_${reminder.day}`,
-            nowIso,
+    try {
+      if (sub.status === 'TRIALING') {
+        if (Number.isFinite(periodEndMs) && periodEndMs <= nowMs) {
+          // Day 15: move to Free. Data is kept; only plan limits change.
+          const endedSub = await store.activateSubscriptionPlan({
+            tenantId: tenant.id,
+            planId: 'FREE',
+            billingCycle: sub.billingCycle,
+            status: 'EXPIRED',
+            periodStartIso: sub.currentPeriodStart,
+            periodEndIso: sub.currentPeriodEnd,
+            graceEndsIso: null,
+            cancelAtPeriodEnd: false,
+            canceledAtIso: null,
+            scheduledPlanId: null,
+            scheduledBillingCycle: null,
+            lastBillingEventAtIso: nowIso,
+            lastBillingEventType: 'trial.expired',
           });
-          if (sentReminder) summary.trial.remindersSent += 1;
+          summary.downgradedToFree += 1;
+          const sentEnded = await sendTrialEndedNotice(tenant, endedSub, nowIso);
+          if (sentEnded) summary.trial.trialsEnded += 1;
+        } else {
+          const due = dueTrialReminders(sub, nowMs);
+          // If the job ran late, send only the most recent reminder and quietly mark the earlier ones.
+          for (let i = 0; i < due.length; i += 1) {
+            const reminder = due[i];
+            if (i < due.length - 1) {
+              await store.markSubscriptionNoticeSent(tenant.id, reminder.key, nowIso);
+              continue;
+            }
+            const daysLeft = Math.max(1, Math.ceil((periodEndMs - nowMs) / DAY_MS));
+            const sentReminder = await sendIdempotentLifecycleNotice({
+              tenant,
+              subscription: sub,
+              noticeKey: reminder.key,
+              subject: `Your RTOIQ free trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`,
+              title: `Free trial: day ${reminder.day} of 14`,
+              message: `Your 14-day RTOIQ trial for ${tenant.name} ends on ${sub.currentPeriodEnd.slice(
+                0,
+                10
+              )} (UTC). Upgrade any time in Billing Settings to keep Pro features. If you do nothing, your workspace moves to the Free plan; your data is kept and you are not charged.`,
+              severity: reminder.day === 14 ? 'high' : 'info',
+              auditAction: `billing.trial.reminder_day_${reminder.day}`,
+              nowIso,
+              retryOnFailure: true,
+            });
+            if (sentReminder) summary.trial.remindersSent += 1;
+          }
         }
+        continue;
       }
-      continue;
-    }
 
-    // Trial already moved to Free on first read after expiry: still send the "ended" email once.
-    if (isEndedTrialRow(sub) && !sub.noticesSent[TRIAL_ENDED_NOTICE_KEY]) {
-      const sentEnded = await sendTrialEndedNotice(tenant, sub, nowIso);
-      if (sentEnded) summary.trial.trialsEnded += 1;
+      // Trial already moved to Free on first read after expiry: still send the "ended" email once.
+      if (isEndedTrialRow(sub) && !sub.noticesSent[TRIAL_ENDED_NOTICE_KEY]) {
+        const sentEnded = await sendTrialEndedNotice(tenant, sub, nowIso);
+        if (sentEnded) summary.trial.trialsEnded += 1;
+        continue;
+      }
+    } catch (err) {
+      // One tenant's failure must not stop the rest of the run; the next run retries.
+      summary.trial.errors += 1;
+      logStructured('error', 'billing.trial.maintenance_error', {
+        tenantId: tenant.id,
+        error: err instanceof Error ? err.message : String(err),
+      });
       continue;
     }
 

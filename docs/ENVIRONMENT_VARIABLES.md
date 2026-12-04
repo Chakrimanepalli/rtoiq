@@ -14,6 +14,8 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://...`). Mandatory in production even in open-access mode; in-memory store is disabled in production. |
 | `DATABASE_SSL` | No | Defaults to `true` (`rejectUnauthorized: false` for managed pools; set `false` only for private VPC). |
 | `ENCRYPTION_KEY` | Yes | 64-char hex or base64 32-byte key (`openssl rand -hex 32`) for AES-256-GCM secrets & backups. Ephemeral fallback keys are disabled in production. |
+| `TRIAL_CLAIM_HMAC_KEY` | Yes when `RTOIQ_OPEN_ACCESS=false` | Random secret (>= 32 chars, `openssl rand -hex 32`) that pseudonymises free-trial abuse-prevention claims. Separate from `ENCRYPTION_KEY`. No fallback: trials return 503 and production startup fails without it. Rotate only as described in `docs/TRIAL_LIFECYCLE.md`. |
+| `TRIAL_CLAIM_HMAC_KEY_PREVIOUS` | Rotation | Comma-separated earlier trial-claim keys, used for lookup only so old claims keep blocking repeat trials. Do not remove while old claims should still count. |
 | `ENCRYPTION_KEY_ID` | No | Active key version identifier embedded in `v2:<keyId>:...` ciphertext (defaults to `k1`). |
 | `ENCRYPTION_KEY_PREVIOUS_ID` / `ENCRYPTION_KEY_PREVIOUS` | Rotation | Previous key version kept temporarily during zero-downtime `ENCRYPTION_KEY` rotation. |
 | `ENCRYPTION_KEYS_JSON` | Rotation | Optional JSON map (`{"k1":"...","k2":"..."}`) of historic keys for decryption during migration. |

@@ -1,10 +1,19 @@
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createHmac } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiApp } from './app.ts';
 import { setTokenVerifierForTest } from './auth.ts';
 import { runBillingMaintenance } from './jobs/billingMaintenance.ts';
 import { getDataStore, resetMemoryStoreForTests } from './store.ts';
-import { buildTrialWindow, dueTrialReminders, hashTrialClaimKey, normaliseStoreHost } from './trial.ts';
+import {
+  buildTrialWindow,
+  dueTrialReminders,
+  getTrialClaimKeyring,
+  hashTrialClaimKey,
+  normaliseStoreHost,
+  TrialClaimKeyError,
+  trialClaimVariants,
+} from './trial.ts';
 
 const TEST_KEY = '11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff';
 // Valid-checksum GSTIN used elsewhere in the GST tests.
@@ -35,6 +44,7 @@ describe('14-day free trial lifecycle', () => {
 
   beforeEach(() => {
     process.env.ENCRYPTION_KEY = TEST_KEY;
+    process.env.TRIAL_CLAIM_HMAC_KEY = 'vitest-trial-claim-key-0123456789abcdef';
     process.env.RTOIQ_OPEN_ACCESS = 'false';
     resetMemoryStoreForTests();
     setTokenVerifierForTest(async (token) => {
@@ -130,5 +140,92 @@ describe('14-day free trial lifecycle', () => {
 
     const restart = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
     expect(restart.status).toBe(409);
+  });
+  it('requires a dedicated TRIAL_CLAIM_HMAC_KEY: no fallback, minimum length, legacy and previous keys still match', () => {
+    delete process.env.TRIAL_CLAIM_HMAC_KEY;
+    expect(() => hashTrialClaimKey('gstin', GSTIN)).toThrow(TrialClaimKeyError);
+    process.env.TRIAL_CLAIM_HMAC_KEY = 'too-short';
+    expect(() => getTrialClaimKeyring()).toThrow(TrialClaimKeyError);
+
+    const env = { TRIAL_CLAIM_HMAC_KEY: 'n'.repeat(40), TRIAL_CLAIM_HMAC_KEY_PREVIOUS: 'p'.repeat(40), ENCRYPTION_KEY: TEST_KEY };
+    const variants = trialClaimVariants('gstin', GSTIN, env as unknown as NodeJS.ProcessEnv);
+    const legacy = createHmac('sha256', TEST_KEY).update(`gstin:${GSTIN.toLowerCase()}`).digest('hex');
+    const previous = createHmac('sha256', 'p'.repeat(40)).update(`gstin:${GSTIN.toLowerCase()}`).digest('hex');
+    expect(variants).toContain(legacy);
+    expect(variants).toContain(previous);
+    expect(variants[0]).not.toBe(legacy);
+  });
+
+  it('start returns 503 TRIAL_UNAVAILABLE (and starts nothing) when the claim key is not configured', async () => {
+    const app = createApiApp();
+    await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
+    await saveGstin(app, 'tok_a', GSTIN);
+    delete process.env.TRIAL_CLAIM_HMAC_KEY;
+    const res = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('TRIAL_UNAVAILABLE');
+    const status = await request(app).get('/api/billing/trial').set('Authorization', 'Bearer tok_a');
+    expect(status.body.trialsEnabled).toBe(false);
+  });
+
+  it('failure injection: an error mid-start rolls back claims and marker; a retry and another org still work', async () => {
+    const app = createApiApp();
+    const boot = await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
+    await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_b').expect(200);
+    await saveGstin(app, 'tok_a', GSTIN);
+    const store = getDataStore() as unknown as {
+      trialStartFailureHook?: (stage: string) => void;
+      getSubscriptionAndEntitlements: (id: string) => Promise<{ subscription: { noticesSent: Record<string, string>; planId: string } }>;
+    };
+
+    for (const stage of ['after_claims', 'after_activation']) {
+      store.trialStartFailureHook = (s) => {
+        if (s === stage) throw new Error(`injected ${stage}`);
+      };
+      const failed = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
+      expect(failed.status).toBeGreaterThanOrEqual(500);
+      store.trialStartFailureHook = undefined;
+      const after = await store.getSubscriptionAndEntitlements(boot.body.tenant.id);
+      expect(after.subscription.planId).toBe('FREE');
+      expect(after.subscription.noticesSent.trial_started).toBeUndefined();
+    }
+    // Claims were not left reserved: the owner can retry successfully.
+    const retry = await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a');
+    expect(retry.status).toBe(201);
+  });
+
+  it('concurrent start requests produce exactly one trial', async () => {
+    const app = createApiApp();
+    await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
+    await saveGstin(app, 'tok_a', GSTIN);
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a'))
+    );
+    const codes = results.map((r) => r.status).sort();
+    expect(codes.filter((c) => c === 201)).toHaveLength(1);
+    expect(codes.filter((c) => c === 409)).toHaveLength(7);
+  });
+
+  it('a failed reminder email is retried on the next run and not sent twice once delivered', async () => {
+    process.env.RESEND_API_KEY = 'test_resend_key';
+    const app = createApiApp();
+    const boot = await request(app).post('/api/auth/session').set('Authorization', 'Bearer tok_a').expect(200);
+    await saveGstin(app, 'tok_a', GSTIN);
+    await request(app).post('/api/billing/trial/start').set('Authorization', 'Bearer tok_a').expect(201);
+    const store = getDataStore();
+    const t0 = Date.now();
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ message: 'provider down' }), { status: 500 })
+    );
+    const failedRun = await runBillingMaintenance(new Date(t0 + 6.1 * DAY));
+    expect(failedRun.trial.remindersSent).toBe(0);
+    expect(
+      (await store.getSubscriptionAndEntitlements(boot.body.tenant.id)).subscription.noticesSent.trial_reminder_d7
+    ).toBeUndefined();
+
+    fetchSpy.mockResolvedValue(new Response(JSON.stringify({ id: 'm1' }), { status: 200 }));
+    expect((await runBillingMaintenance(new Date(t0 + 7.1 * DAY))).trial.remindersSent).toBe(1);
+    expect((await runBillingMaintenance(new Date(t0 + 7.2 * DAY))).trial.remindersSent).toBe(0);
   });
 });

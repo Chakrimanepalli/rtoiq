@@ -54,13 +54,74 @@ export function isEndedTrialRow(sub: {
   return Math.abs(endMs - (startedMs + TRIAL_DAYS * DAY_MS)) < 5 * 60 * 1000;
 }
 
+export class TrialClaimKeyError extends Error {
+  readonly code = 'TRIAL_CLAIM_KEY_MISSING';
+  constructor(message: string) {
+    super(message);
+    this.name = 'TrialClaimKeyError';
+  }
+}
+
+export const TRIAL_CLAIM_KEY_MIN_LENGTH = 32;
+
+export type TrialClaimKind = 'tenant' | 'owner' | 'gstin' | 'store';
+
 /**
- * Pseudonymised, one-way key for the abuse-prevention table.
- * Raw GSTIN / store host / account id are never stored there.
+ * Keys used to pseudonymise trial claims (see docs/TRIAL_LIFECYCLE.md, "Key rotation").
+ *  - current:  TRIAL_CLAIM_HMAC_KEY (required, no fallback). New claims are written with it.
+ *  - previous: TRIAL_CLAIM_HMAC_KEY_PREVIOUS (comma separated, optional). Lookup only.
+ *  - legacy:   ENCRYPTION_KEY (and ENCRYPTION_KEY_PREVIOUS), lookup only. Claims written before the dedicated key existed
+ *              used it; keeping it as a lookup key means those claims still block repeat trials.
+ * Nothing here ever has a hardcoded default.
  */
-export function hashTrialClaimKey(kind: 'tenant' | 'owner' | 'gstin' | 'store', value: string): string {
-  const pepper = process.env.ENCRYPTION_KEY || 'rtoiq-trial-claims';
-  return createHmac('sha256', pepper).update(`${kind}:${String(value).trim().toLowerCase()}`).digest('hex');
+export function getTrialClaimKeyring(env: NodeJS.ProcessEnv = process.env): {
+  current: string;
+  lookupOnly: string[];
+} {
+  const current = String(env.TRIAL_CLAIM_HMAC_KEY || '').trim();
+  if (current.length < TRIAL_CLAIM_KEY_MIN_LENGTH) {
+    throw new TrialClaimKeyError(
+      `TRIAL_CLAIM_HMAC_KEY must be set to a random secret of at least ${TRIAL_CLAIM_KEY_MIN_LENGTH} characters.`
+    );
+  }
+  const lookupOnly = [
+    ...String(env.TRIAL_CLAIM_HMAC_KEY_PREVIOUS || '')
+      .split(',')
+      .map((k) => k.trim())
+      .filter((k) => k.length >= TRIAL_CLAIM_KEY_MIN_LENGTH),
+    String(env.ENCRYPTION_KEY || '').trim(),
+    String(env.ENCRYPTION_KEY_PREVIOUS || '').trim(),
+  ].filter((k, i, all) => k && k !== current && all.indexOf(k) === i);
+  return { current, lookupOnly };
+}
+
+export function isTrialClaimKeyConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  try {
+    getTrialClaimKeyring(env);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hmacClaim(key: string, kind: TrialClaimKind, value: string): string {
+  return createHmac('sha256', key).update(`${kind}:${String(value).trim().toLowerCase()}`).digest('hex');
+}
+
+/**
+ * Pseudonymised, one-way claim keys for the abuse-prevention table.
+ * Raw GSTIN / store host / account id are never stored there.
+ * Returns [hash under the current key, ...hashes under lookup-only keys]: store the first,
+ * treat a match on any of them as "already claimed".
+ */
+export function trialClaimVariants(kind: TrialClaimKind, value: string, env: NodeJS.ProcessEnv = process.env): string[] {
+  const { current, lookupOnly } = getTrialClaimKeyring(env);
+  return [current, ...lookupOnly].map((k) => hmacClaim(k, kind, value));
+}
+
+/** Hash under the current key only. */
+export function hashTrialClaimKey(kind: TrialClaimKind, value: string, env: NodeJS.ProcessEnv = process.env): string {
+  return trialClaimVariants(kind, value, env)[0];
 }
 
 export function normaliseStoreHost(raw: string): string {
@@ -71,3 +132,28 @@ export function normaliseStoreHost(raw: string): string {
     .replace(/\/.*$/, '')
     .replace(/^www\./, '');
 }
+
+/** Everything a store needs to start a trial atomically (claims + marker + subscription in one unit). */
+export interface TrialStartInput {
+  tenantId: string;
+  /** One group per identity (tenant, owner, GSTIN, store). First entry is stored; all are checked. */
+  claimGroups: string[][];
+  planId: SaasPlanId;
+  startIso: string;
+  endIso: string;
+}
+
+export type TrialStartRejection = 'ALREADY_ACTIVE' | 'ALREADY_USED' | 'NOT_ELIGIBLE' | 'CLAIM_CONFLICT';
+
+export class TrialStartRejected extends Error {
+  reason: TrialStartRejection;
+  constructor(reason: TrialStartRejection) {
+    super(`Trial start rejected: ${reason}`);
+    this.name = 'TrialStartRejected';
+    this.reason = reason;
+  }
+}
+
+export type TrialStartOutcome<TSub> =
+  | { status: 'STARTED'; subscription: TSub }
+  | { status: TrialStartRejection };

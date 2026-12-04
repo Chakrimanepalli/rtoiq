@@ -262,6 +262,8 @@ export function findMissingProductionServerVars(cfg: ServerConfig = getServerCon
     return missing;
   }
 
+  // Dedicated secret for pseudonymising free-trial abuse-prevention claims (no fallback; see docs/TRIAL_LIFECYCLE.md).
+  if (String(process.env.TRIAL_CLAIM_HMAC_KEY || '').trim().length < 32) missing.push('TRIAL_CLAIM_HMAC_KEY');
   if (!cfg.firebaseClientEmail) missing.push('FIREBASE_CLIENT_EMAIL');
   if (!cfg.firebasePrivateKey) missing.push('FIREBASE_PRIVATE_KEY');
   if (!cfg.razorpayKeyId) missing.push('RAZORPAY_KEY_ID');
