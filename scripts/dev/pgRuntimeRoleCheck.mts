@@ -4,6 +4,10 @@
 //   ADMIN_URL=postgres://... APP_URL=postgres://rtoiq_app:...@... \
 //   node --experimental-strip-types scripts/dev/pgRuntimeRoleCheck.mts
 // Fixtures are generated at runtime; no secret-shaped literals in source.
+// NOTE: the DDL / TRUNCATE / DISABLE-RLS probes (I06-I09) run ONLY for non-owner roles. An earlier
+// version ran them as the owner too, which really disabled RLS on public.backups mid-run; every later
+// probe (and the dump/restore copy) then showed backups "leaking" across tenants. That was a test
+// artefact, not a policy defect. See docs/audit/DATABASE_SECURITY_RUNBOOK.md.
 import crypto from 'node:crypto';
 
 process.env.ENCRYPTION_KEY ||= ['11223344', '55667788', '9900aabb', 'ccddeeff'].join('').repeat(2);
@@ -12,6 +16,8 @@ const R = new URL('../../server/', import.meta.url).href;
 const { PostgresSaasDataStore } = await import(R + 'storePg.ts');
 const ADMIN_URL = process.env.ADMIN_URL!;
 const APP_URL = process.env.APP_URL!;
+// Optional: system role URL (rtoiq_system). When set, the runtime-role run uses it for cross-tenant methods.
+const SYS_URL = process.env.SYS_URL || '';
 if (!ADMIN_URL || !APP_URL) throw new Error('ADMIN_URL and APP_URL are required');
 
 type Row = { role: string; id: string; ok: boolean; note: string };
@@ -20,8 +26,9 @@ const uid = () => crypto.randomUUID();
 const tag = crypto.randomBytes(4).toString('hex');
 
 async function flows(role: string, url: string, ownerStore: any) {
-  const store = new PostgresSaasDataStore(url, false);
-  const pool = store.getPgPool()!;
+  const store = new PostgresSaasDataStore(url, false, role === 'owner' ? undefined : SYS_URL || undefined);
+  // Raw-SQL isolation probes must use the TENANT pool (getPgPool() returns the system pool).
+  const pool = new (await import('pg')).default.Pool({ connectionString: url, max: 3 });
   const rec = (id: string, ok: boolean, note = '') => results.push({ role, id, ok, note });
   const step = async (id: string, fn: () => Promise<string | void>) => {
     try { rec(id, true, (await fn()) || ''); } catch (e: any) { rec(id, false, String(e.message).split('\n')[0].slice(0, 160)); }
@@ -110,19 +117,20 @@ async function flows(role: string, url: string, ownerStore: any) {
   });
   await step('I04 A-context cannot UPDATE tenant B rows', async () => { const r = await inCtx(A.tenant.id, `UPDATE public.backups SET store_name='hacked' WHERE tenant_id=$1`, [B.tenant.id]); if (r.rowCount !== 0) throw new Error(`updated ${r.rowCount}`); });
   await step('I05 A-context cannot DELETE tenant B rows', async () => { const r = await inCtx(A.tenant.id, `DELETE FROM public.integrations WHERE tenant_id=$1`, [B.tenant.id]); if (r.rowCount !== 0) throw new Error(`deleted ${r.rowCount}`); });
-  await step('I06 role is not superuser and cannot bypass RLS', async () => { const r = await pool.query(`SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user`); if (r.rows[0].rolsuper || r.rows[0].rolbypassrls) throw new Error(`rolsuper=${r.rows[0].rolsuper} rolbypassrls=${r.rows[0].rolbypassrls}`); });
-  await step('I07 role cannot run DDL (CREATE TABLE)', async () => { let blocked = false; try { await pool.query('CREATE TABLE public.zz_probe(x int)'); await pool.query('DROP TABLE public.zz_probe'); } catch { blocked = true; } if (!blocked) throw new Error('DDL allowed'); });
-  await step('I08 role cannot TRUNCATE', async () => { let blocked = false; try { await pool.query('TRUNCATE public.audit_logs'); } catch { blocked = true; } if (!blocked) throw new Error('TRUNCATE allowed'); });
-  await step('I09 role cannot disable RLS', async () => { let blocked = false; try { await pool.query('ALTER TABLE public.backups DISABLE ROW LEVEL SECURITY'); } catch { blocked = true; } if (!blocked) throw new Error('ALTER allowed'); });
+  if (role !== 'owner') await step('I06 role is not superuser and cannot bypass RLS', async () => { const r = await pool.query(`SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user`); if (r.rows[0].rolsuper || r.rows[0].rolbypassrls) throw new Error(`rolsuper=${r.rows[0].rolsuper} rolbypassrls=${r.rows[0].rolbypassrls}`); });
+  if (role !== 'owner') await step('I07 role cannot run DDL (CREATE TABLE)', async () => { let blocked = false; try { await pool.query('CREATE TABLE public.zz_probe(x int)'); await pool.query('DROP TABLE public.zz_probe'); } catch { blocked = true; } if (!blocked) throw new Error('DDL allowed'); });
+  if (role !== 'owner') await step('I08 role cannot TRUNCATE', async () => { let blocked = false; try { await pool.query('TRUNCATE public.audit_logs'); } catch { blocked = true; } if (!blocked) throw new Error('TRUNCATE allowed'); });
+  if (role !== 'owner') await step('I09 role cannot disable RLS', async () => { let blocked = false; try { await pool.query('ALTER TABLE public.backups DISABLE ROW LEVEL SECURITY'); } catch { blocked = true; } if (!blocked) throw new Error('ALTER allowed'); });
   void expectIso;
   await step('F16 deleteUserAccount (B) + trial tables survive', async () => { await store.deleteUserAccount(B.user.id); });
   await pool.end();
+  await store.close();
 }
 
 const owner = new PostgresSaasDataStore(ADMIN_URL, false);
 await flows('owner', ADMIN_URL, owner);
 await flows('rtoiq_app', APP_URL, owner);
-await owner.getPgPool()!.end();
+await owner.close();
 
 const roles = ['owner', 'rtoiq_app'];
 const ids = [...new Set(results.map((r) => r.id))];

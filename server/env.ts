@@ -25,6 +25,8 @@ export interface ServerConfig {
   publicAppUrl: string;
   corsAllowedOrigins: string[];
   databaseUrl: string;
+  /** Optional system-role URL (rtoiq_system) for cross-tenant jobs; falls back to databaseUrl. */
+  systemDatabaseUrl: string;
   databaseSsl: boolean;
   encryptionKeyHexOrBase64: string;
   firebaseProjectId: string;
@@ -144,6 +146,7 @@ export function getServerConfig(): ServerConfig {
     publicAppUrl,
     corsAllowedOrigins: Array.from(new Set(corsAllowedOrigins)),
     databaseUrl: String(process.env.DATABASE_URL || '').trim(),
+    systemDatabaseUrl: String(process.env.SYSTEM_DATABASE_URL || '').trim(),
     databaseSsl: String(process.env.DATABASE_SSL || 'true').trim().toLowerCase() !== 'false',
     encryptionKeyHexOrBase64: String(process.env.ENCRYPTION_KEY || '').trim(),
     firebaseProjectId: String(

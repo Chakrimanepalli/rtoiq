@@ -45,12 +45,13 @@ export async function startTrialInTx(c: SqlQueryable, input: TrialStartInput): P
        ON CONFLICT (claim_key) DO NOTHING`,
       [primary, input.tenantId]
     );
+    // SECURITY DEFINER probe: the tenant runtime role cannot read other tenants' claim rows (RLS),
+    // so the cross-tenant check returns only a boolean, and only for the tenant in context.
     const conflict = await c.query(
-      `SELECT 1 FROM public.trial_claims
-       WHERE claim_key = ANY($1::text[]) AND tenant_id <> $2::uuid LIMIT 1`,
+      `SELECT public.trial_claim_conflict($1::text[], $2::uuid) AS conflict`,
       [everyVariant, input.tenantId]
     );
-    if ((conflict.rowCount ?? conflict.rows.length) > 0) throw new TrialStartRejected('CLAIM_CONFLICT');
+    if (conflict.rows[0]?.conflict === true) throw new TrialStartRejected('CLAIM_CONFLICT');
   }
   // Soft claims (unproven identifiers) are recorded if free and never reject the start.
   const soft = Array.from(new Set((input.softClaimGroups || []).map((g) => g[0]).filter(Boolean))).sort();
