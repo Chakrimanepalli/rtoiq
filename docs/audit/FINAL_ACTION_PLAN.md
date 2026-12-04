@@ -28,3 +28,24 @@ Details: `VERCEL_FAILURE_INVESTIGATION.md`, `RTOIQ_DEPLOYMENT_READINESS.md`.
 
 ## What I changed
 Only these three documents, on branch `audit/vercel-deploy-readiness` (from `prelaunch/final-audit`). No code, `main`, env, migrations or deployments were touched, and no secrets appear in these files (key fingerprints are masked).
+
+---
+
+## Second pass (2026-12-04): updated status
+
+| Area | Result |
+|---|---|
+| 1. Dependency audit | Resolved in CI on PR #3 (`c7ed261`): dompurify → 3.5.1, websocket-driver → 0.8.3, lockfile only, full CI green. Not merged. |
+| 2. Firebase security | Same Firebase project in both repos (intentional). API allow-list appears set; **no referrer restriction**. No privileged credentials found. Restriction change awaits your approval. |
+| 3. Vercel configuration | `rtoi` probably holds `www.rtoiq.com` (apex → www redirect); `rtoiq`/`rtoiqq` appear to have no production alias. Dashboard confirmation needed. |
+| 4. Runtime security | Open: non-owner DB role, trial claim/event retention windows, Postgres-level tenant test, app-level backup/restore on Postgres. |
+| 5. Staging readiness | Checklist ready (`STAGING_RELEASE_CHECKLIST.md`); nothing run. |
+
+**Decision: CONDITIONAL GO FOR STAGING.**
+
+### Next owner actions (updated order)
+1. Review and merge PR #3 → #2 → #1 chain yourself (I merged nothing). Note PR #3 targets `audit/vercel-deploy-readiness`.
+2. Approve (or not) the Firebase referrer restrictions; I can prepare exact values, you apply them in Google Cloud Console.
+3. In Vercel, confirm which project owns `rtoiq.com`/`www.rtoiq.com`; then decide about the two others (I deleted nothing).
+4. Decide the runtime DB role and retention windows for `trial_claims`/`trial_events`.
+5. Stand up staging and run `STAGING_RELEASE_CHECKLIST.md`.

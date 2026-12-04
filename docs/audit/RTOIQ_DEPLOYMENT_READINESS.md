@@ -6,7 +6,7 @@ Date: 2026-12-04. Reviewed branch: `prelaunch/final-audit` @ `04d9957` (PR #2, d
 
 ## Decision
 
-**RTOIQ: CONDITIONAL GO FOR STAGING** (preview/staging only). **Production: NO-GO.**
+**RTOIQ: CONDITIONAL GO FOR STAGING** (staging only; second pass 2026-12-04). **Production: NO-GO.**
 Reasons: the required CI job `verify` is not fully green (`npm run audit:prod` fails), the staging gate has not been run,
 and Firebase key restrictions, backup/restore and counsel review are unverified. Not declared production-ready.
 
@@ -70,3 +70,53 @@ Skipped jobs are not counted as passed.
 
 ## 5. Not done / cannot be done from here
 No Vercel dashboard or env read; no npm registry; no Google network; no production DB access; no deployment.
+
+---
+
+# Second pass — 2026-12-04 (branch `fix/dependency-audit-4a`, PR #3 draft, head `c7ed261`)
+
+Results are reported per area. Evidence is from GitHub Actions runs and read-only HTTP probes; nothing was deployed or changed in production.
+
+## A. Dependency audit — RESOLVED IN CI (not merged)
+- Before: 2 high advisories in prod deps. `dompurify` 3.4.18 (`<3.5.0`, SAFE_FOR_TEMPLATES bypass) is pulled in by `jspdf@4.2.1` (declares `^3.3.1`); `websocket-driver` 0.8.0 (`<=0.8.1`, memory exhaustion) comes from `faye-websocket@0.11.4` (declares `>=0.5.1`), required by `@firebase/database`. Both transitive, neither direct.
+- Registry: dompurify latest 3.5.1, websocket-driver latest 0.8.3. Both are inside the existing semver ranges, so no `package.json` edit, no `--force`, no override was needed.
+- Fix: `npm audit fix --omit=dev` run by npm in CI (lockfile not hand-edited). Commit `2788f31`: lockfile only, 6 insertions / 2 deletions: dompurify 3.4.18 → 3.5.1, websocket-driver 0.8.0 → 0.8.3.
+- Verified: in the generating job, `npm ci`, lint, tests (34 files, 168/168), build, `audit:prod` (0 vulnerabilities). Independently, **PR #3 CI run 47380131189 on `c7ed261`: every step success** — Gitleaks, npm ci, env-schema, lint, tests, build, audit:prod.
+- Feature risk: dompurify minor bump affects PDF export through jspdf; no test exercises PDF export. Manually generate one PDF report in staging.
+- Remaining: PR #3 not merged (owner decision). The temporary diagnostic workflow was added and removed on the branch.
+
+## B. Firebase security — PARTLY VERIFIED, owner action required
+- Same Firebase project in both repos: `projectId careful-rex-spz3c` (same `appId`, `authDomain`, Firestore database id). The key is shared because both apps are the same Firebase web app; it appears intentional, not a copy of a different project. Different earlier key (`AIzaSyDXTF…nI40`) is the one refund-analyser refuses as leaked.
+- Key fingerprint `AIzaSy…t3Pg` (masked). Live probes from a GitHub runner (no key printed):
+  - Identity Toolkit accepted the key with **no referrer, an invalid referrer (`example.invalid`), rtoiq.com and the Firebase auth domain** alike (all HTTP 400 `INVALID_ID_TOKEN`, i.e. the key was accepted). **No HTTP-referrer application restriction is configured.**
+  - Maps Geocoding with the key returned "This API key is not authorized to use this service or API… API restrictions", so **an API allow-list appears to be set**. I did not enumerate which APIs are allowed.
+- Privileged credentials: none found. No `service_account`/`private_key` material in RTOIQ or refund-analyser tracked files or history (only the placeholder `FIREBASE_PRIVATE_KEY="-----BEGIN…\n...` in docs and regexes in tests). Gitleaks passes.
+- Not verified: App Check enforcement, Firestore rules in the deployed project, OAuth client restrictions.
+- Recommendation (needs your approval, **not done**): add HTTP-referrer restrictions (`rtoiq.com/*`, `www.rtoiq.com/*`, `careful-rex-spz3c.firebaseapp.com/*`, plus staging/preview hosts and `localhost` for dev) and confirm the API list is limited to Identity Toolkit/Secure Token/Firebase services you use. Changing a live key can break sign-in; test on staging first.
+
+## C. Vercel configuration — PARTLY VERIFIED
+Dashboard/API access is not available here; findings come from public probes and GitHub statuses.
+- `rtoiq.com` → HTTP 308 to `https://www.rtoiq.com/` (served by Vercel). `www.rtoiq.com` is canonical and serves the app (`/api/health` 200). DNS: apex A `216.198.79.1`, `www` CNAME to apex. Nameservers: `dns-parking.com` (Hostinger).
+- `www.rtoiq.com` serves the **same build (bundle `index-CpVeSmof.js`) as `rtoi.vercel.app`**, while `rtoiq.vercel.app` and `rtoiqq.vercel.app` return `DEPLOYMENT_NOT_FOUND`. This suggests project **`rtoi`** is the one holding the production deployment/domains. This is a hint, not proof (three projects build the same repo and would share a bundle hash). **Confirm in Dashboard → Domains.**
+- Production is running an older build: `/api/health/ready` returns 404 on `www.rtoiq.com`, because that endpoint exists only on the unmerged branches.
+- Note: refund-analyser's `vercel.json` redirects `www.rtoiq.com` → apex, the opposite of the live behavior, so that project must not have rtoiq.com attached (it would loop).
+- From repo files (unchanged): production branch expected `main`; root `./`; install `npm install`; build `npm run build`; `engines.node 24.x`; crons retention-purge 02:00, billing-maintenance 02:30.
+- Unverifiable here: production branch setting, root directory, Node version, preview config, env-var presence per scope. Owner checklist in `FINAL_ACTION_PLAN.md`. No project deleted, no domain changed.
+
+## D. Runtime security
+| Item | Result | Evidence |
+|---|---|---|
+| Application-level tenant scoping | Partly verified | `resolveTenantContext`/`tenantAuthz` on routes; backup/RBAC tests pass **against the in-memory store only** (`resetMemoryStoreForTests`). No Postgres-level cross-tenant test. |
+| Runtime DB role | **Open** | No migration or doc creates a non-owner `NOBYPASSRLS` runtime role; the app uses whatever `DATABASE_URL` role it is given (owner by default), so RLS does not protect against an app bug. App-level scoping is the only runtime guard. |
+| Trial claim retention | **Open** | `trial_claims` rows are kept indefinitely after deletion by design; no purge job or stated retention window in code or docs (docs say "list in Privacy Policy, get counsel's view"). |
+| Trial event retention | **Open** | `trial_events` likewise indefinite, PII-free. Define a window (e.g. aggregate after N months) with counsel. |
+| HMAC key rotation | Code verified | Key ring with `_PREVIOUS` and legacy lookup, tests pass. Rotation drill not run on staging. |
+| Cron authentication | Verified in code/tests | `requireCronSecret` on all cron routes; `CRON_SECRET` ≥32 required in prod; `/api/health/ready` flags missing config. Live: not callable here. |
+| Webhook idempotency | Verified in tests | Unique (tenant, source, externalEventId); `webhookDrain.test.ts`, `security.webhooks-billing.test.ts` pass. Not run against staging Postgres. |
+| Backup and restore via the app | **Not verified end to end** | Routes `/api/backups` and `/api/backups/:id/restore` exist (pre-restore snapshot, audit log) and are tested on the in-memory store only. Needs staging run on Postgres with the real storage driver (`BACKUP_STORAGE_DRIVER`), plus a platform-level restore drill. |
+
+## E. Staging readiness — NOT READY TO CLAIM
+A full checklist is in `STAGING_RELEASE_CHECKLIST.md` (16 test rows, preconditions, exit criteria). No staging run exists, so every functional item (signup, sync, trial, payments, reminders, webhooks, deletion, restore) is **unverified**.
+
+## Final decision (second pass)
+**CONDITIONAL GO FOR STAGING.** CI is now green on PR #3 (`c7ed261`), but PR #3, PR #2 and PR #1 are unmerged, production still runs an older build, and there is no staging evidence. Not "READY FOR PRODUCTION REVIEW".

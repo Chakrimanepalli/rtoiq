@@ -310,3 +310,17 @@ Method: read-only Supabase metadata calls on the single project in the connected
 
 ### 7.6 Final decision
 **REQUEST CHANGES.** Required checks that executed and passed: Gitleaks, `npm ci`, lint, tests (168/168), build. Required step that executed and failed: dependency audit (F17). Migration risk is addressed by evidence (no new migration, no history change). Remaining owner actions: dependency update, Firebase-key restriction check, acceptance of `.gitleaksignore`, staging gates.
+
+---
+
+## 8. Second-pass update (2026-12-04) — dependency, Firebase, Vercel, runtime
+
+Decision remains **not production-ready**; staging only.
+
+- **F17 (audit:prod) — resolved on PR #3.** dompurify 3.4.18 → 3.5.1 and websocket-driver 0.8.0 → 0.8.3 via `npm audit fix --omit=dev` (no force, lockfile only). Full CI run 47380131189 on `c7ed261`: Gitleaks, npm ci, env schema, lint, tests (168/168), build, audit:prod all success. Not merged.
+- **Firebase key:** same Firebase project (`careful-rex-spz3c`) used by RTOIQ and refund-analyser. Live probes show no HTTP-referrer restriction; an API allow-list appears configured. No private keys in either repo/history. Restriction awaits owner approval.
+- **Vercel:** `www.rtoiq.com` serves the app, apex redirects to it; project `rtoi` probably owns the production deployment; production is an older build (no `/api/health/ready`). Unconfirmed without dashboard access.
+- **New/open findings:** (F18) no non-owner runtime DB role, so RLS is not a runtime guard; (F19) `trial_claims` and `trial_events` have no retention window or purge; (F20) backup/restore and tenant tests only exercised on the in-memory store, not Postgres; (F21) three Vercel projects on one repo.
+- Evidence and detail: `RTOIQ_DEPLOYMENT_READINESS.md` (second pass), checklist in `STAGING_RELEASE_CHECKLIST.md`.
+
+**Decision: CONDITIONAL GO FOR STAGING. Not READY FOR PRODUCTION REVIEW** (no staging evidence; PRs unmerged).
