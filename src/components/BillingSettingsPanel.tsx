@@ -93,6 +93,17 @@ function formatMoneyMinor(minor: number, currency: string): string {
   return `₹${Number(major).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 }
 
+interface TrialInfo {
+  trialsEnabled: boolean;
+  trialDays: number;
+  used: boolean;
+  active: boolean;
+  endsAt: string | null;
+  daysLeft: number;
+  eligible: boolean;
+  needsOrganisationIdentity: boolean;
+}
+
 export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
   planTier,
   planLimits,
@@ -111,6 +122,8 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [resuming, setResuming] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [trial, setTrial] = useState<TrialInfo | null>(null);
+  const [startingTrial, setStartingTrial] = useState(false);
 
   const [subscription, setSubscription] = useState<BillingSubscriptionInfo | null>(null);
   const [entitlements, setEntitlements] = useState<BillingEntitlementsInfo | null>(null);
@@ -153,6 +166,12 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
         if (s.entitlements) setEntitlements(s.entitlements);
         if (Array.isArray(s.invoices)) setInvoices(s.invoices);
         if (s.taxConfig) setTaxConfig(s.taxConfig);
+      }
+      try {
+        const trialRes = await fetch('/api/billing/trial', { headers });
+        if (trialRes.ok) setTrial((await trialRes.json()) as TrialInfo);
+      } catch {
+        // Trial card stays hidden if the endpoint is unreachable.
       }
       if (profileRes.ok) {
         const p = (await profileRes.json()) as {
@@ -281,6 +300,35 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
     }
   };
 
+  const handleStartTrial = async () => {
+    if (!getAuthHeaders) return;
+    setStartingTrial(true);
+    setFeedback(null);
+    try {
+      const headers = await getAuthHeaders();
+      const resp = await fetch('/api/billing/trial/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: '{}',
+      });
+      const data = (await resp.json()) as { error?: string };
+      if (!resp.ok) throw new Error(data.error || 'Unable to start the free trial.');
+      setFeedback({
+        kind: 'ok',
+        text: 'Your 14-day free trial has started. No card is needed and nothing is charged automatically.',
+      });
+      await loadBillingData();
+      await onBillingUpdated?.();
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to start the free trial.',
+      });
+    } finally {
+      setStartingTrial(false);
+    }
+  };
+
   const activePlan = entitlements?.planId || planTier;
   const activeStatus = entitlements?.status || subscription?.status || 'ACTIVE';
   const isIntraState =
@@ -327,6 +375,39 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
           </button>
         </div>
       </div>
+
+      {trial?.trialsEnabled && (trial.active || trial.eligible || trial.needsOrganisationIdentity || trial.used) && (
+        <div className="mx-5 mt-4 px-3.5 py-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="font-semibold text-black dark:text-white">
+              {trial.active
+                ? `Free trial: ${trial.daysLeft} day${trial.daysLeft === 1 ? '' : 's'} left`
+                : trial.used
+                ? 'Your free trial has ended'
+                : `Try Pro free for ${trial.trialDays} days`}
+            </p>
+            <p className="text-neutral-500 dark:text-neutral-400">
+              {trial.active
+                ? `Ends ${String(trial.endsAt || '').slice(0, 10)} (UTC). No card on file and no automatic payment. Upgrade any time to keep Pro features.`
+                : trial.used
+                ? 'You are on the Free plan. Your data is kept. Upgrade any time to restore Pro limits.'
+                : trial.needsOrganisationIdentity
+                ? 'No card needed. To start, save a valid GSTIN in the billing details below or connect your store.'
+                : 'No card needed and nothing is charged automatically. When it ends you move to the Free plan and keep your data.'}
+            </p>
+          </div>
+          {trial.eligible && canManageBilling && (
+            <button
+              type="button"
+              onClick={handleStartTrial}
+              disabled={startingTrial}
+              className="px-3.5 py-2 text-xs font-medium bg-[#16A34A] text-white hover:bg-[#15803D] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              {startingTrial ? 'Starting…' : `Start ${trial.trialDays}-day free trial`}
+            </button>
+          )}
+        </div>
+      )}
 
       {feedback && (
         <div

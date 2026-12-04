@@ -74,7 +74,7 @@ function mapFirebaseAuthError(err: unknown): string {
     return 'An account with this email already exists. Sign in or reset your password.';
   }
   if (code === 'auth/weak-password') {
-    return 'Password must be at least 6 characters.';
+    return 'Password is too weak. Use at least 10 characters with letters and numbers.';
   }
   if (code === 'auth/requires-recent-login') {
     return 'For security, please sign out and sign back in recently before deleting your account.';
@@ -156,6 +156,11 @@ export const AccountAuthModal: React.FC<AccountAuthModalProps> = ({
         return;
       }
       if (authMode === 'signup') {
+        if (passwordInput.length < 10 || !/[A-Za-z]/.test(passwordInput) || !/\d/.test(passwordInput)) {
+          setErrorMsg('Use at least 10 characters with both letters and numbers.');
+          setBusy(false);
+          return;
+        }
         if (!dpdpConsentChecked) {
           setErrorMsg('Please accept the Terms of Service, Privacy Policy, and DPA before registering.');
           setBusy(false);
@@ -611,10 +616,10 @@ export const AccountAuthModal: React.FC<AccountAuthModalProps> = ({
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={authMode === 'signup' ? 10 : 6}
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Password (min 6 characters)"
+                  placeholder={authMode === 'signup' ? 'Password (min 10 characters, letters and numbers)' : 'Password'}
                   className="w-full border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 rounded-lg px-3 py-2 text-xs"
                 />
               )}

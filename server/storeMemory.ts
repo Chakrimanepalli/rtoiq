@@ -193,6 +193,11 @@ export interface SaasDataStore {
   ): Promise<{ apiKey: TenantApiKeyRecord; tenant: TenantRecord; workspace: WorkspaceRecord } | null>;
 
   listIntegrations(tenantId: string, workspaceId: string): Promise<IntegrationConfigRecord[]>;
+  /**
+   * Atomically reserves trial-abuse keys for this tenant. Returns conflict when any key is
+   * already held by a different tenant. Idempotent for the same tenant.
+   */
+  claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }>;
   getIntegration(
     tenantId: string,
     workspaceId: string,
@@ -434,6 +439,7 @@ export class MemorySaasDataStore implements SaasDataStore {
   private auditLogs: AuditLogRecord[] = [];
   private emailDeliveries: EmailDeliveryLogRecord[] = [];
   private subscriptions = new Map<string, SubscriptionRecord>();
+  private trialClaims = new Map<string, string>();
   private checkoutSessions = new Map<string, BillingCheckoutSessionRecord>();
   private paymentEvents = new Map<string, PaymentEventRecord>();
   private invoices = new Map<string, { record: InvoiceRecord; pdfEncrypted: string }>();
@@ -1907,6 +1913,16 @@ export class MemorySaasDataStore implements SaasDataStore {
     };
     this.subscriptions.set(tenantId, next);
     return next;
+  }
+
+  async claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }> {
+    const keys = Array.from(new Set(claimKeys.filter(Boolean)));
+    for (const k of keys) {
+      const holder = this.trialClaims.get(k);
+      if (holder && holder !== tenantId) return { ok: false };
+    }
+    for (const k of keys) this.trialClaims.set(k, tenantId);
+    return { ok: true };
   }
 
   async markSubscriptionNoticeSent(

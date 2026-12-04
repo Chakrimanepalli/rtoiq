@@ -53,6 +53,11 @@ export function computeEntitlementsSnapshot(
     sub.status === 'AUTHENTICATED'
   ) {
     effectivePlanId = 'FREE';
+  } else if (sub.status === 'TRIALING') {
+    // Free trial: full access until the stored UTC expiry, then Free. No grace window.
+    if (!Number.isFinite(periodEndMs) || periodEndMs <= nowMs) {
+      effectivePlanId = 'FREE';
+    }
   } else if (
     sub.status === 'PAST_DUE' ||
     sub.status === 'GRACE_PERIOD' ||

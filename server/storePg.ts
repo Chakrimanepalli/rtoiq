@@ -2272,6 +2272,36 @@ export class PostgresSaasDataStore implements SaasDataStore {
     });
   }
 
+  async claimTrialIdentity(tenantId: string, claimKeys: string[]): Promise<{ ok: true } | { ok: false }> {
+    const keys = Array.from(new Set(claimKeys.filter(Boolean)));
+    if (keys.length === 0) return { ok: true };
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO public.trial_claims (claim_key, tenant_id)
+         SELECT k, $2::uuid FROM unnest($1::text[]) AS k
+         ON CONFLICT (claim_key) DO NOTHING`,
+        [keys, tenantId]
+      );
+      const conflicts = await client.query(
+        'SELECT 1 FROM public.trial_claims WHERE claim_key = ANY($1::text[]) AND tenant_id <> $2::uuid LIMIT 1',
+        [keys, tenantId]
+      );
+      if ((conflicts.rowCount || 0) > 0) {
+        await client.query('ROLLBACK');
+        return { ok: false };
+      }
+      await client.query('COMMIT');
+      return { ok: true };
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
   async markSubscriptionNoticeSent(
     tenantId: string,
     noticeKey: string,

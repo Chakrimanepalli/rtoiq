@@ -426,6 +426,11 @@ describe('Open-Access Hardening: Fail-Closed Config, SSRF, Abuse Controls, Heade
       .get('/api/cron/retention-purge')
       .set('Authorization', 'Bearer cron_test_secret_value_0123456789')
       .expect(200);
+    await request(app).get('/api/cron/billing-maintenance').expect(401);
+    await request(app)
+      .get('/api/cron/billing-maintenance')
+      .set('Authorization', 'Bearer wrong_secret')
+      .expect(401);
 
     // Billing endpoints remain disabled with 410 while auth is still enforced first
     await request(app)

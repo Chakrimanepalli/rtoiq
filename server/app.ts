@@ -59,6 +59,15 @@ import {
 } from './gst.ts';
 import { runDataRetentionPurge } from './jobs/dataRetentionPurge.ts';
 import { runWebhookWorkerBatch, scheduleWebhookWorkerTick } from './jobs/webhookWorker.ts';
+import { runBillingMaintenance } from './jobs/billingMaintenance.ts';
+import {
+  buildTrialWindow,
+  hashTrialClaimKey,
+  normaliseStoreHost,
+  TRIAL_DAYS,
+  TRIAL_PLAN_ID,
+  TRIAL_STARTED_NOTICE_KEY,
+} from './trial.ts';
 import {
   generateRequestId,
   initMonitoring,
@@ -97,7 +106,12 @@ import {
   resolveTenantContext,
   validateMemberMutation,
 } from './tenantAuthz.ts';
-import type { BackupType, StoredWebhookEvent, WorkspaceBackupPayload } from './types.ts';
+import type {
+  BackupType,
+  StoredWebhookEvent,
+  TenantRecord,
+  WorkspaceBackupPayload,
+} from './types.ts';
 import { buildCsvString, buildZipBuffer } from './zip.ts';
 
 export const PORT = Number(process.env.PORT || 3000);
@@ -841,6 +855,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   };
   app.get('/api/cron/webhook-worker', requireCronSecret, handleWebhookWorkerCron);
   app.post('/api/cron/webhook-worker', requireCronSecret, handleWebhookWorkerCron);
+
+  // Daily: grace-period expiry, scheduled downgrades and billing notice emails.
+  const handleBillingMaintenanceCron = async (_req: Request, res: Response) => {
+    const summary = await runBillingMaintenance();
+    res.json({ ok: true, ...summary });
+  };
+  app.get('/api/cron/billing-maintenance', requireCronSecret, handleBillingMaintenanceCron);
+  app.post('/api/cron/billing-maintenance', requireCronSecret, handleBillingMaintenanceCron);
 
   app.get('/api/billing/plans', (_req: Request, res: Response) => {
     if (cfg.openAccessMode) {
@@ -3492,6 +3514,151 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
     });
     return true;
   };
+
+  // ---- 14-day free trial (no card, no automatic payment, nothing deleted at expiry) ----
+  // Organisation identity: a GSTIN in the billing profile and/or a connected storefront.
+  // These are pseudonymised into trial_claims so another organisation cannot reuse them.
+  const collectTrialIdentity = async (tenant: TenantRecord) => {
+    const gst = tenant.gstin ? validateIndianGstin(tenant.gstin) : null;
+    const storeHosts = new Set<string>();
+    const workspaces = await store.listWorkspaces(tenant.id);
+    for (const ws of workspaces) {
+      const integrations = await store.listIntegrations(tenant.id, ws.id);
+      for (const integ of integrations) {
+        const host = normaliseStoreHost(integ.storeHost);
+        if (host && integ.status !== 'INACTIVE') storeHosts.add(host);
+      }
+    }
+    return {
+      gstin: gst && gst.valid ? gst.normalized : '',
+      storeHosts: Array.from(storeHosts),
+    };
+  };
+
+  app.get('/api/billing/trial', requireAuth, resolveTenantContext, async (req: AuthenticatedRequest, res: Response) => {
+    const tenant = req.tenantCtx!.tenant;
+    const { subscription, entitlements } = await store.getSubscriptionAndEntitlements(tenant.id);
+    const startedAt = subscription.noticesSent[TRIAL_STARTED_NOTICE_KEY] || null;
+    const active = subscription.status === 'TRIALING' && entitlements.planId !== 'FREE';
+    const identity = await collectTrialIdentity(tenant);
+    const hasOrgIdentity = Boolean(identity.gstin) || identity.storeHosts.length > 0;
+    const onFreePlan = subscription.planId === 'FREE' && !active;
+    res.json({
+      trialsEnabled: !cfg.openAccessMode,
+      trialDays: TRIAL_DAYS,
+      trialPlanId: TRIAL_PLAN_ID,
+      used: Boolean(startedAt),
+      active,
+      startedAt,
+      endsAt: startedAt ? subscription.currentPeriodEnd : null,
+      daysLeft: active ? entitlements.daysLeft : 0,
+      eligible: !cfg.openAccessMode && !startedAt && onFreePlan && hasOrgIdentity,
+      needsOrganisationIdentity: !cfg.openAccessMode && !startedAt && onFreePlan && !hasOrgIdentity,
+    });
+  });
+
+  app.post(
+    '/api/billing/trial/start',
+    requireAuth,
+    resolveTenantContext,
+    requireRole('OWNER'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (cfg.openAccessMode) {
+        res.status(409).json({
+          error: 'Free trials are not used while RTOIQ runs in open-access mode.',
+          code: 'TRIAL_NOT_APPLICABLE',
+          requestId: req.requestId,
+        });
+        return;
+      }
+      const tenant = req.tenantCtx!.tenant;
+      const actor = req.authUser!.user;
+      const { subscription } = await store.getSubscriptionAndEntitlements(tenant.id);
+
+      if (subscription.status === 'TRIALING') {
+        res.status(409).json({ error: 'A trial is already running for this organisation.', code: 'TRIAL_ACTIVE', requestId: req.requestId });
+        return;
+      }
+      if (subscription.noticesSent[TRIAL_STARTED_NOTICE_KEY]) {
+        res.status(409).json({ error: 'This organisation has already used its free trial.', code: 'TRIAL_ALREADY_USED', requestId: req.requestId });
+        return;
+      }
+      if (subscription.planId !== 'FREE') {
+        res.status(409).json({ error: 'This organisation is already on a paid plan.', code: 'TRIAL_NOT_ELIGIBLE', requestId: req.requestId });
+        return;
+      }
+
+      const identity = await collectTrialIdentity(tenant);
+      if (!identity.gstin && identity.storeHosts.length === 0) {
+        res.status(422).json({
+          error: 'To start the trial, add a valid GSTIN in Billing details or connect your store. This prevents repeat trials.',
+          code: 'ORGANISATION_IDENTITY_REQUIRED',
+          requestId: req.requestId,
+        });
+        return;
+      }
+
+      const claimKeys = [
+        hashTrialClaimKey('tenant', tenant.id),
+        hashTrialClaimKey('owner', actor.firebaseUid),
+        ...(identity.gstin ? [hashTrialClaimKey('gstin', identity.gstin)] : []),
+        ...identity.storeHosts.map((h) => hashTrialClaimKey('store', h)),
+      ];
+      const claim = await store.claimTrialIdentity(tenant.id, claimKeys);
+      if (!claim.ok) {
+        res.status(409).json({
+          error: 'A free trial has already been used for this organisation, store or owner account. Choose a paid plan to continue.',
+          code: 'TRIAL_ALREADY_USED',
+          requestId: req.requestId,
+        });
+        return;
+      }
+
+      const window = buildTrialWindow();
+      // Atomic one-per-organisation marker; a concurrent second request gets null here.
+      const marked = await store.markSubscriptionNoticeSent(tenant.id, TRIAL_STARTED_NOTICE_KEY, window.startIso);
+      if (!marked) {
+        res.status(409).json({ error: 'This organisation has already used its free trial.', code: 'TRIAL_ALREADY_USED', requestId: req.requestId });
+        return;
+      }
+
+      const updated = await store.activateSubscriptionPlan({
+        tenantId: tenant.id,
+        planId: TRIAL_PLAN_ID,
+        billingCycle: 'MONTHLY',
+        status: 'TRIALING',
+        periodStartIso: window.startIso,
+        periodEndIso: window.endIso,
+        graceEndsIso: null,
+        cancelAtPeriodEnd: false,
+        canceledAtIso: null,
+        scheduledPlanId: null,
+        scheduledBillingCycle: null,
+        lastBillingEventAtIso: window.startIso,
+        lastBillingEventType: 'trial.started',
+      });
+      await store.recordAuditLog({
+        tenantId: tenant.id,
+        workspaceId: null,
+        actorUserId: actor.id,
+        actorLabel: actor.email,
+        actorRole: 'OWNER',
+        action: 'billing.trial.started',
+        resourceType: 'subscription',
+        resourceId: updated.id,
+        detail: `14-day ${TRIAL_PLAN_ID} trial started; ends ${window.endIso}`,
+        ipHash: '',
+        requestId: req.requestId || '',
+      });
+      const { subscription: nextSub, entitlements } = await store.getSubscriptionAndEntitlements(tenant.id);
+      res.status(201).json({
+        ok: true,
+        subscription: nextSub,
+        entitlements,
+        trial: { startedAt: window.startIso, endsAt: window.endIso, days: TRIAL_DAYS, planId: TRIAL_PLAN_ID },
+      });
+    }
+  );
 
   app.post(
     '/api/billing/checkout',

@@ -1,0 +1,29 @@
+# Vercel serverless functions have no background worker, so queued store webhooks
+# (Shopify, WooCommerce, Shiprocket, Delhivery) need an external trigger.
+# This calls the worker every 5 minutes. Free for public repos; private repos use Actions minutes.
+#
+# Setup: GitHub repo -> Settings -> Secrets and variables -> Actions -> add
+#   APP_URL      e.g. https://rtoiq.com   (no trailing slash)
+#   CRON_SECRET  same value as the CRON_SECRET env var in Vercel
+name: scheduled-jobs
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  webhook-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Process queued webhooks
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL / CRON_SECRET secrets are not set"; exit 1
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}/api/cron/webhook-worker"
