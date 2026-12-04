@@ -97,6 +97,11 @@ export interface SaasDataStore {
   }>;
   exportUserAccountData(userId: string): Promise<AccountExportBundle | null>;
   purgeRetentionAndSoftDeleted(nowInput?: Date): Promise<RetentionPurgeSummary>;
+  /** Opt-in purge of orphaned trial claims and old trial events (see server/trialRetention.ts). */
+  purgeTrialRecords(
+    input: { claimRetentionDays: number | null; eventRetentionDays: number | null },
+    nowInput?: Date
+  ): Promise<{ claimsPurged: number; eventsPurged: number }>;
 
   listUserTenants(
     userId: string
@@ -763,6 +768,11 @@ export class MemorySaasDataStore implements SaasDataStore {
       })),
       organizations,
     };
+  }
+
+  async purgeTrialRecords(): Promise<{ claimsPurged: number; eventsPurged: number }> {
+    // The in-memory store keeps no claim timestamps or trial events; nothing to purge (tests/dev only).
+    return { claimsPurged: 0, eventsPurged: 0 };
   }
 
   async purgeRetentionAndSoftDeleted(nowInput: Date = new Date()): Promise<RetentionPurgeSummary> {

@@ -120,3 +120,25 @@ A full checklist is in `STAGING_RELEASE_CHECKLIST.md` (16 test rows, preconditio
 
 ## Final decision (second pass)
 **CONDITIONAL GO FOR STAGING.** CI is now green on PR #3 (`c7ed261`), but PR #3, PR #2 and PR #1 are unmerged, production still runs an older build, and there is no staging evidence. Not "READY FOR PRODUCTION REVIEW".
+
+---
+
+# Third pass — 2026-12-04 (branch `fix/staging-closure`, PR #4 draft; PR #3 dependency fix below it)
+
+## Results by area
+| Area | Result | Basis |
+|---|---|---|
+| 1. Dependency audit | **PASS (CI)** | PR #3 `c7ed261` and PR #4 `e0e97d7`: audit:prod 0 vulnerabilities, 171/171 tests. Unmerged. |
+| 2. Firebase security | **NOT VERIFIED / action needed** | Usage mapped in `FIREBASE_USAGE_AND_VALIDATION.md`; no referrer restriction observed; no privileged credentials found; staging plan written, not run; nothing changed. |
+| 3. Vercel configuration | **NOT VERIFIED** | Probable production project `rtoi`; exact deployment, Node version, env vars need the dashboard. Checklist in `VERCEL_OWNERSHIP_CHECKLIST.md`. |
+| 4. Runtime security | **FAIL / open** | Non-owner role cannot run the app (RLS recursion, no-context paths, trial tables); `backups` cross-tenant visibility seen in CI and unexplained. Trial retention implemented opt-in (off). Backup/restore at platform level PASS on scratch; app-level restore NOT VERIFIED. |
+| 5. Staging readiness | **Checklist ready; 8 of 16 rows PASS (several partial), 7 NOT VERIFIED, 1 FAIL** | `STAGING_RELEASE_CHECKLIST.md` section 4. |
+
+## What changed in the repo (separate branch, no main, no merge)
+- `supabase/roles/runtime_role.sql` (manual role), `supabase/roles/proposed_rls_helper_fix.sql` (proposal, scratch-only).
+- `server/trialRetention.ts`, `purgeTrialRecords()` in both stores, nightly job hook: opt-in, default off.
+- `scripts/dev/pgRuntimeRoleCheck.mts`, `pgRetentionCheck.mts`, workflow `.github/workflows/pg-verify.yml` (scratch DB; triggers only on pushes to this branch).
+- Docs: `RUNTIME_ROLE_DESIGN.md`, `TRIAL_RETENTION_PROPOSAL.md`, `FIREBASE_USAGE_AND_VALIDATION.md`, `VERCEL_OWNERSHIP_CHECKLIST.md`.
+
+## Decision
+**CONDITIONAL GO FOR STAGING** (see `FINAL_ACTION_PLAN.md`). Production remains NO-GO.
