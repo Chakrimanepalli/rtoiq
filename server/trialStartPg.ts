@@ -9,7 +9,7 @@ export interface SqlQueryable {
  * Starts a trial inside the caller's open transaction. Either everything below happens or nothing:
  *   1. lock the tenant's subscription row (serialises concurrent starts for the same tenant)
  *   2. check eligibility
- *   3. reserve identity claims (rejects if another tenant holds any of them)
+ *   3. reserve hard identity claims (rejects if another tenant holds any of them); record soft claims
  *   4. switch the subscription to TRIALING and write the one-trial marker
  * Rejections throw TrialStartRejected so the caller's transaction rolls back, including any claims
  * inserted in step 3. Returns the updated subscription row.
@@ -52,6 +52,16 @@ export async function startTrialInTx(c: SqlQueryable, input: TrialStartInput): P
     );
     if ((conflict.rowCount ?? conflict.rows.length) > 0) throw new TrialStartRejected('CLAIM_CONFLICT');
   }
+  // Soft claims (unproven identifiers) are recorded if free and never reject the start.
+  const soft = Array.from(new Set((input.softClaimGroups || []).map((g) => g[0]).filter(Boolean))).sort();
+  if (soft.length > 0) {
+    await c.query(
+      `INSERT INTO public.trial_claims (claim_key, tenant_id)
+       SELECT k, $2::uuid FROM unnest($1::text[]) AS k ORDER BY k
+       ON CONFLICT (claim_key) DO NOTHING`,
+      [soft, input.tenantId]
+    );
+  }
 
   const updated = await c.query(
     `UPDATE public.subscriptions
@@ -66,5 +76,12 @@ export async function startTrialInTx(c: SqlQueryable, input: TrialStartInput): P
     [input.tenantId, input.planId, input.startIso, input.endIso, TRIAL_STARTED_NOTICE_KEY, input.startIso]
   );
   if (!updated.rows[0]) throw new Error('Trial activation did not update the subscription.');
+  // Durable cohort record (outlives the tenant); same transaction, so it exists iff the trial started.
+  await c.query(
+    `INSERT INTO public.trial_events (tenant_id, event, plan_id, occurred_at, ends_at)
+     VALUES ($1, 'started', $2, $3::timestamptz, $4::timestamptz)
+     ON CONFLICT (tenant_id, event) DO NOTHING`,
+    [input.tenantId, input.planId, input.startIso, input.endIso]
+  );
   return updated.rows[0];
 }

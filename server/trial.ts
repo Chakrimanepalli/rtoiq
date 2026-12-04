@@ -136,8 +136,16 @@ export function normaliseStoreHost(raw: string): string {
 /** Everything a store needs to start a trial atomically (claims + marker + subscription in one unit). */
 export interface TrialStartInput {
   tenantId: string;
-  /** One group per identity (tenant, owner, GSTIN, store). First entry is stored; all are checked. */
+  /**
+   * Hard claims: one group per proven identity (tenant, owner account, verified storefront host).
+   * First entry of each group is stored; every entry is checked, and a match held by another tenant rejects the start.
+   */
   claimGroups: string[][];
+  /**
+   * Soft claims: identifiers that cannot be proven (a typed GSTIN). Recorded when free, never block a start,
+   * so nobody can lock another organisation out of its trial by typing its (public) GSTIN.
+   */
+  softClaimGroups?: string[][];
   planId: SaasPlanId;
   startIso: string;
   endIso: string;

@@ -1953,6 +1953,9 @@ export class MemorySaasDataStore implements SaasDataStore {
       for (const group of input.claimGroups) {
         if (group[0]) this.trialClaims.set(group[0], input.tenantId);
       }
+      for (const group of input.softClaimGroups || []) {
+        if (group[0] && !this.trialClaims.has(group[0])) this.trialClaims.set(group[0], input.tenantId);
+      }
       this.trialStartFailureHook?.('after_claims');
 
       const next: SubscriptionRecord = {

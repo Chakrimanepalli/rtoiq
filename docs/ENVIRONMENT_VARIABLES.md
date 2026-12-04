@@ -23,6 +23,8 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `REDIS_URL` | Optional | `redis://` or `rediss://` endpoint for distributed rate limiting (rate limiter automatically uses shared Postgres buckets when `DATABASE_URL` is configured). |
 | `WEBHOOK_WORKER_ENABLED` | No | Set `false` on serverless hosts or when running a standalone worker (`default: true`). |
 | `WEBHOOK_WORKER_INTERVAL_MS` | No | Queue claim poll interval in milliseconds (`default: 1000`). |
+| `WEBHOOK_WORKER_BATCH_LIMIT` | No | Events claimed per batch by the cron drain (`default: 20`, max 200). |
+| `WEBHOOK_WORKER_BUDGET_MS` | No | Max wall time one `/api/cron/webhook-worker` call keeps draining (`default: 20000`, max 50000; keep below the platform function timeout). |
 | `RATE_LIMIT_*_MAX` | Optional | Override default window caps (`GENERAL`, `AUTH`, `CHECKOUT`, `EMAIL`, `WEBHOOK`, `EXPORT`, `SYNC`). |
 | `REQUIRE_WEBHOOK_SECRETS` | Prod auto | Defaults to `true` in staging/production. Forces `503` if webhook secret is missing. |
 | `SECURITY_CONTACT_EMAIL` | Recommended | Monitored disclosure email served in `/.well-known/security.txt` (defaults to `security@rtoiq.com`). |
