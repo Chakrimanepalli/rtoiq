@@ -5,6 +5,13 @@ on:
     branches: [main, master]
   pull_request:
 
+# Least privilege: the Gitleaks action lists the pull request's commits through the API (needs pull-requests: read).
+# Without an explicit block the token falls back to the repository default and the call fails with
+# "Resource not accessible by integration". Write access is not granted; PR comments are disabled below.
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,6 +25,7 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
