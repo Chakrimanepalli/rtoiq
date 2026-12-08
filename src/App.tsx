@@ -191,6 +191,7 @@ import {
 import { AccountAuthModal } from './components/AccountAuthModal';
 import { RtoiqLogo } from './components/RtoiqLogo';
 import { LandingPage } from './components/LandingPage';
+import { trackPublicPageView } from './utils/googleAnalytics';
 import { LegalDocumentPage } from './components/LegalDocumentPage';
 import {
   LEGAL_ROUTES,
@@ -325,6 +326,13 @@ export default function App() {
   const effectiveOwnerId = user?.uid || '';
   const canAccessWorkspace = isAuthenticated || openWorkspaceSession;
   const workspaceOwnerId = effectiveOwnerId || (openWorkspaceSession ? 'public_preview' : '');
+
+  // Google Analytics: public (signed-out) pages only, and only once auth state
+  // is known, so merchant workspace screens are never tracked.
+  useEffect(() => {
+    if (!authReady || typeof window === 'undefined') return;
+    trackPublicPageView(!canAccessWorkspace, window.location.pathname);
+  }, [authReady, canAccessWorkspace, legalRoute]);
 
   const [profile, setProfile] = useState<UserProfileDoc>(() => ({
     uid: '',

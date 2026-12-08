@@ -448,6 +448,15 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   };
 
   // Security headers (strict clickjacking protection on custom domains; allow AI Studio iframe + Vite in dev/preview)
+  // Google tag: GA4 or GTM (public pages only; loaded when VITE_GOOGLE_TAG_ID is set). Keep in sync with vercel.json.
+  const gaScriptSrc = ['https://www.googletagmanager.com'];
+  const gaImgSrc = ['https://*.google-analytics.com', 'https://*.googletagmanager.com'];
+  const gaConnectSrc = [
+    'https://*.google-analytics.com',
+    'https://*.analytics.google.com',
+    'https://*.googletagmanager.com',
+  ];
+
   const devHelmet = helmet({
     contentSecurityPolicy: {
       directives: {
@@ -455,6 +464,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         scriptSrc: [
           "'self'",
           "'unsafe-inline'",
+          ...gaScriptSrc,
           'https://apis.google.com',
           'https://www.google.com/recaptcha/',
           'https://www.gstatic.com/recaptcha/',
@@ -463,7 +473,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         ],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com', ...gaImgSrc],
         workerSrc: ["'self'", 'blob:'],
         frameSrc: [
           "'self'",
@@ -478,6 +488,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
           "'self'",
           'ws:',
           'wss:',
+          ...gaConnectSrc,
           'https://*.googleapis.com',
           'https://*.firebaseio.com',
           'wss://*.firebaseio.com',
@@ -517,6 +528,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         defaultSrc: ["'self'"],
         scriptSrc: [
           "'self'",
+          ...gaScriptSrc,
           'https://apis.google.com',
           'https://www.google.com/recaptcha/',
           'https://www.gstatic.com/recaptcha/',
@@ -525,7 +537,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         ],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com', ...gaImgSrc],
         workerSrc: ["'self'", 'blob:'],
         frameSrc: [
           "'self'",
@@ -538,6 +550,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         ],
         connectSrc: [
           "'self'",
+          ...gaConnectSrc,
           'https://*.googleapis.com',
           'https://*.firebaseio.com',
           'wss://*.firebaseio.com',
