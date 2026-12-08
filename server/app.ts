@@ -448,7 +448,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   };
 
   // Security headers (strict clickjacking protection on custom domains; allow AI Studio iframe + Vite in dev/preview)
-  // Google Analytics 4 (public pages only; loaded when VITE_GA_MEASUREMENT_ID is set). Keep in sync with vercel.json.
+  // Google tag: GA4 or GTM (public pages only; loaded when VITE_GOOGLE_TAG_ID is set). Keep in sync with vercel.json.
   const gaScriptSrc = ['https://www.googletagmanager.com'];
   const gaImgSrc = ['https://*.google-analytics.com', 'https://*.googletagmanager.com'];
   const gaConnectSrc = [

@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { getGaMeasurementId } from './googleAnalytics';
+import { getGoogleTag } from './googleAnalytics';
 
-describe('getGaMeasurementId', () => {
+describe('getGoogleTag', () => {
   it('is off when unset, empty or malformed', () => {
-    expect(getGaMeasurementId(undefined)).toBeNull();
-    expect(getGaMeasurementId('')).toBeNull();
-    expect(getGaMeasurementId('UA-12345-1')).toBeNull();
-    expect(getGaMeasurementId('G-<script>')).toBeNull();
+    expect(getGoogleTag(undefined)).toBeNull();
+    expect(getGoogleTag('')).toBeNull();
+    expect(getGoogleTag('UA-12345-1')).toBeNull();
+    expect(getGoogleTag('G-<script>')).toBeNull();
+    expect(getGoogleTag('GTM-"x')).toBeNull();
   });
   it('accepts a GA4 measurement id', () => {
-    expect(getGaMeasurementId(' g-abc123XYZ ')).toBe('G-ABC123XYZ');
+    expect(getGoogleTag(' g-abc123XYZ ')).toEqual({ kind: 'ga4', id: 'G-ABC123XYZ' });
+  });
+  it('accepts a Tag Manager container id', () => {
+    expect(getGoogleTag('GTM-5FTQHMFZ')).toEqual({ kind: 'gtm', id: 'GTM-5FTQHMFZ' });
   });
 });
