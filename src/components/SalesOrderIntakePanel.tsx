@@ -763,7 +763,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-neutral-200 dark:border-neutral-800 text-xs">
             <div className="text-neutral-500 dark:text-neutral-400 font-mono text-[11px]">
-              Required columns: order_id, order_date, customer_id, pincode, payment_mode, order_value, order_status
+              Required columns: order_id, order_date, pincode, payment_mode, order_value, order_status. Optional: customer_id, phone, address, courier, AWB, shipping charge, RTO charge, COD fee, delivery attempts.
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {onLoadMessyDemoCsv && (

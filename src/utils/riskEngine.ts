@@ -2,20 +2,38 @@ import Papa from 'papaparse';
 import { clampString, sanitizeId, BLUEPRINT_CONSTRAINTS } from '../firebase';
 import { ImportPipelineOptions, runImportPipeline, normalizePhoneDigits } from './importPipeline';
 
+/**
+ * Columns a CSV must contain. Kept small so a courier/shipment export (no phone or
+ * address) can be imported. Customer-level scoring needs customer_id and works better
+ * with phone and address, but they are optional.
+ */
 export const REQUIRED_COLUMNS = [
   'order_id',
   'order_date',
-  'customer_id',
-  'phone',
-  'address',
   'pincode',
   'payment_mode',
   'order_value',
   'order_status',
+] as const;
+
+/** Columns used when present. Missing ones only switch off the analysis that needs them. */
+export const OPTIONAL_COLUMNS = [
+  'customer_id',
+  'phone',
+  'address',
   'return_flag',
   'refund_flag',
   'return_reason',
+  'courier',
+  'awb',
+  'forward_freight',
+  'return_freight',
+  'cod_charge',
+  'delivery_attempts',
 ] as const;
+
+/** Every canonical column the importer understands. */
+export const CANONICAL_COLUMNS: readonly string[] = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS];
 
 const COLUMN_ALIASES: Record<string, string> = {
   orderid: 'order_id',
@@ -77,6 +95,18 @@ export interface NormalizedOrder {
   returnFlag: boolean;
   refundFlag: boolean;
   returnReason: string;
+  /** Courier / shipping partner name as given in the file (optional column). */
+  courier?: string;
+  /** Air waybill / tracking number (optional column). */
+  awb?: string;
+  /** Recorded forward shipping charge in ₹ (optional column). */
+  forwardFreight?: number;
+  /** Recorded return (RTO) shipping charge in ₹ (optional column). */
+  returnFreight?: number;
+  /** Recorded COD handling charge in ₹ (optional column). */
+  codCharge?: number;
+  /** Number of delivery attempts (optional column). */
+  deliveryAttempts?: number;
   /** Order value above ₹1 crore. Kept at the original amount and included in GMV. */
   highValueFlag?: boolean;
   riskScore?: number;
