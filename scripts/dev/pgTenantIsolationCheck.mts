@@ -209,6 +209,14 @@ for (const t of ['orders', 'backups', 'integrations', 'customers', 'risk_index_o
   const e = await errOf(sys.query(`SELECT 1 FROM public.${t} LIMIT 1`));
   check(`R10 system role has no access to tenant data table ${t}`, /permission denied/.test(e), e.slice(0, 60) || 'allowed');
 }
+// payment_events: the system role records webhook idempotency (migration 202612100001): append + read only.
+for (const [id, sql] of [
+  ['R20 system role cannot UPDATE payment_events', `UPDATE public.payment_events SET status='x' WHERE tenant_id='${A.t}'`],
+  ['R21 system role cannot DELETE payment_events', `DELETE FROM public.payment_events WHERE tenant_id='${A.t}'`],
+] as const) {
+  const e = await errOf(sys.query(sql));
+  check(id, /permission denied/.test(e), e.slice(0, 60) || 'allowed');
+}
 const e9 = await errOf(sys.query('SET ROLE rtoiq_app'));
 check('R11 system role cannot SET ROLE rtoiq_app', /permission denied|must be member/.test(e9), e9.slice(0, 60) || 'allowed');
 const sw = await sys.query(`SELECT count(*)::int n FROM webhook_events WHERE tenant_id IN ($1,$2)`, [A.t, B.t]);

@@ -58,6 +58,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   public.trial_claims, public.trial_events
 TO rtoiq_system;
 GRANT SELECT ON public.workspaces, public.plans TO rtoiq_system;
+-- Payment webhook idempotency record (migration 202612100001): append and read only.
+GRANT SELECT, INSERT ON public.payment_events TO rtoiq_system;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO rtoiq_system;
 GRANT EXECUTE ON FUNCTION
   public.current_app_tenant_id(), public.current_app_user_id(), public.current_app_firebase_uid(),
