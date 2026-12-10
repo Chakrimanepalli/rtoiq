@@ -13,7 +13,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|\\.well-known/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!api/|\\.well-known/|favicon\\.svg|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|icons/).*)",
       "destination": "/"
     }
   ],
@@ -57,6 +57,19 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
         }
       ]
     }

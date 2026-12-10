@@ -2,6 +2,7 @@ import Papa from 'papaparse';
 import {
   NormalizedOrder,
   REQUIRED_COLUMNS,
+  CANONICAL_COLUMNS,
   normalizeColumnKey,
   normalizeCanonicalAddress,
   roundMoney,
@@ -334,6 +335,48 @@ const CANONICAL_SYNONYM_DICTIONARY: Record<string, string[]> = {
     'rto_reason',
     'refund_reason',
     'issue_reason',
+  ],
+  // Optional shipment columns (courier, charges, attempts).
+  courier: [
+    'courier',
+    'courier_name',
+    'courier_partner',
+    'carrier',
+    'carrier_name',
+    'shipping_partner',
+    'shipping_carrier',
+    'logistics_partner',
+    'delivery_partner',
+    'courier_company',
+  ],
+  awb: ['awb', 'awb_number', 'awb_no', 'awb_code', 'tracking_number', 'tracking_id', 'tracking_no', 'waybill'],
+  forward_freight: [
+    'forward_freight',
+    'forward_shipping_charge',
+    'shipping_charge',
+    'shipping_charges',
+    'shipping_cost',
+    'freight_charge',
+    'freight_charges',
+    'forward_charge',
+  ],
+  return_freight: [
+    'return_freight',
+    'return_shipping_charge',
+    'rto_charge',
+    'rto_charges',
+    'rto_freight',
+    'rto_cost',
+    'rto_shipping_charge',
+  ],
+  cod_charge: ['cod_charge', 'cod_charges', 'cod_fee', 'cod_fees', 'cod_handling_charge'],
+  delivery_attempts: [
+    'delivery_attempts',
+    'attempts',
+    'attempt_count',
+    'ndr_attempts',
+    'no_of_attempts',
+    'delivery_attempt_count',
   ],
 };
 
@@ -703,7 +746,7 @@ export function inferSemanticSchema(
 
     // 2. Exact canonical name
     if (
-      (REQUIRED_COLUMNS as readonly string[]).includes(cleanHeader) &&
+      CANONICAL_COLUMNS.includes(cleanHeader) &&
       !assignedCanonical.has(cleanHeader)
     ) {
       assignedCanonical.add(cleanHeader);

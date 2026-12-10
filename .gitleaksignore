@@ -10,3 +10,5 @@
 3c9646fc0909ad5389414052ea6a32a54f3d2281:server/trial.lifecycle.test.ts:generic-api-key:47
 23c38c35fe6693fe30161457c3c1818298f9e176:scripts/dev/trialDbCheck.mts:generic-api-key:134
 23c38c35fe6693fe30161457c3c1818298f9e176:scripts/dev/webhookChecks.mts:generic-api-key:4
+# localStorage slot name "rtoiq.rtoCostAssumptions.v1", not a secret; renamed in the next commit.
+08d7393688c9e17f30880ac05c69e2caea7919e5:src/components/CourierPanel.tsx:generic-api-key:12

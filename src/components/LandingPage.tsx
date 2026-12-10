@@ -168,7 +168,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         role="note"
         className="w-full bg-emerald-50 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-900 px-4 py-1.5 text-center text-xs font-medium text-emerald-950 dark:text-emerald-100"
       >
-        Free beta for Indian D2C sellers. Your orders stay private to your account.
+        Free beta for Indian D2C sellers. Your orders stay private to your account.{' '}
+        <a href="/get-app" className="underline underline-offset-2 font-medium">
+          Get the app
+        </a>
       </div>
 
       {/* Strict 3-Zone Top Bar */}
@@ -197,6 +200,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
               Checks
+            </a>
+            <a
+              href="/get-app"
+              className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+            >
+              Get the app
             </a>
             <a
               href="#privacy"

@@ -63,7 +63,7 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
                   onClick={triggerMaxUpgrade}
                   className="text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-400 underline cursor-pointer"
                 >
-                  Max
+                  After beta
                 </button>
               )}
             </div>

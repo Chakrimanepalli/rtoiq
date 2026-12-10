@@ -489,6 +489,33 @@ function detectShiftedRowColumns(mapped: Record<string, unknown>): string | null
   return null;
 }
 
+/**
+ * Optional ₹ charge (freight, COD fee). Blank or unparseable values return undefined:
+ * a missing charge is never treated as ₹0.
+ */
+export function parseOptionalCharge(raw: unknown): number | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const text = String(raw).trim().replace(/^(?:rs\.?|inr|₹)\s*/i, '').replace(/,/g, '');
+  if (!text || !/^\d+(?:\.\d+)?$/.test(text)) return undefined;
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < 0 || value > 1_000_000) return undefined;
+  return Math.round(value * 100) / 100;
+}
+
+/** Delivery attempt count, 0–20. Anything else returns undefined. */
+export function parseOptionalAttempts(raw: unknown): number | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const text = String(raw).trim();
+  if (!/^\d{1,2}$/.test(text)) return undefined;
+  const n = Number(text);
+  return n <= 20 ? n : undefined;
+}
+
+/** Collapse whitespace. Grouping is case-insensitive (see courierMetrics). */
+export function normalizeCourierName(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
 export function runImportPipeline(
   rawCsvText: string,
   options: ImportPipelineOptions = {},
@@ -1059,6 +1086,13 @@ export function runImportPipeline(
       BLUEPRINT_CONSTRAINTS.MAX_RETURN_REASON_LENGTH
     );
 
+    const courierRaw = normalizeUnicodeText(mapped.courier);
+    const awbRaw = normalizeUnicodeText(mapped.awb);
+    const forwardFreight = parseOptionalCharge(mapped.forward_freight);
+    const returnFreight = parseOptionalCharge(mapped.return_freight);
+    const codCharge = parseOptionalCharge(mapped.cod_charge);
+    const deliveryAttempts = parseOptionalAttempts(mapped.delivery_attempts);
+
     const candidate: NormalizedOrder = {
       orderId,
       orderDate: dateResult.isoDate,
@@ -1076,6 +1110,12 @@ export function runImportPipeline(
       returnFlag: returnFlagParsed,
       refundFlag: refundFlagParsed,
       returnReason,
+      ...(courierRaw ? { courier: normalizeCourierName(courierRaw) } : {}),
+      ...(awbRaw ? { awb: clampString(awbRaw, 64) } : {}),
+      ...(forwardFreight !== undefined ? { forwardFreight } : {}),
+      ...(returnFreight !== undefined ? { returnFreight } : {}),
+      ...(codCharge !== undefined ? { codCharge } : {}),
+      ...(deliveryAttempts !== undefined ? { deliveryAttempts } : {}),
     };
     const rowSignature: Record<string, string> = {
       order_date: candidate.orderDate,

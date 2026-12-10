@@ -6,7 +6,7 @@ import {
   ImportPipelineResult,
   SlashDateFormat,
 } from '../utils/importPipeline';
-import { REQUIRED_COLUMNS, analyseOrders } from '../utils/riskEngine';
+import { CANONICAL_COLUMNS, analyseOrders } from '../utils/riskEngine';
 import {
   downloadQuarantinedRowsCsv,
   downloadScoredOrdersCsv,
@@ -637,7 +637,7 @@ export const ImportValidationModal: React.FC<Props> = ({
                           className="border border-neutral-300 dark:border-neutral-700 rounded-md bg-[#FAF9F6] dark:bg-[#0B0C0E] px-2.5 py-1 text-xs font-mono"
                         >
                           <option value="">Keep unmapped</option>
-                          {REQUIRED_COLUMNS.map((col) => (
+                          {CANONICAL_COLUMNS.map((col) => (
                             <option key={col} value={col}>
                               {col}
                             </option>

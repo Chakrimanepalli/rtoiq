@@ -2508,7 +2508,10 @@ export class PostgresSaasDataStore implements SaasDataStore {
   }
 
   async recordPaymentEventIdempotent(input: Omit<PaymentEventRecord, 'id' | 'processedAt'>) {
-    return this.withTenantTx(input.tenantId, null, async (c) => {
+    // System role: webhooks are signature-verified and may carry no resolvable tenant (e.g. replays).
+    // rtoiq_system may only SELECT/INSERT payment_events (migration 202612100001).
+    const c = this.sys;
+    {
       const { rows } = await c.query(
         `INSERT INTO public.payment_events (
           tenant_id, provider, provider_event_id, event_type,
@@ -2565,7 +2568,7 @@ export class PostgresSaasDataStore implements SaasDataStore {
           processedAt: iso(r.processed_at),
         },
       };
-    });
+    }
   }
 
   private mapInvoiceRow(r: Record<string, unknown>): InvoiceRecord {

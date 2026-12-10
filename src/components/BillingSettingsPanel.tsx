@@ -366,13 +366,10 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
               <span>{resuming ? 'Resuming…' : 'Resume Renewal'}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onOpenPlanModal}
-            className="px-3.5 py-2 text-xs font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg cursor-pointer whitespace-nowrap"
-          >
-            Manage Plans &amp; Upgrade
-          </button>
+          {/* Beta: no online payments yet, so no upgrade/checkout path is offered. */}
+          <span className="px-3.5 py-2 text-xs font-medium border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 rounded-lg whitespace-nowrap">
+            Free during beta
+          </span>
         </div>
       </div>
 
@@ -388,9 +385,9 @@ export const BillingSettingsPanel: React.FC<BillingSettingsPanelProps> = ({
             </p>
             <p className="text-neutral-500 dark:text-neutral-400">
               {trial.active
-                ? `Ends ${String(trial.endsAt || '').slice(0, 10)} (UTC). No card on file and no automatic payment. Upgrade any time to keep Pro features.`
+                ? `Ends ${String(trial.endsAt || '').slice(0, 10)} (UTC). No card on file and no automatic payment. Paid plans open after the beta.`
                 : trial.used
-                ? 'You are on the Free plan. Your data is kept. Upgrade any time to restore Pro limits.'
+                ? 'You are on the Free plan. Your data is kept. Paid plans open after the beta; contact us if you need more.'
                 : trial.needsOrganisationIdentity
                 ? 'No card needed. To start, connect your Shopify or WooCommerce store and run one successful sync. This proves the store is yours and prevents repeat trials.'
                 : 'No card needed and nothing is charged automatically. When it ends you move to the Free plan and keep your data.'}

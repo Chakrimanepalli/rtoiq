@@ -185,12 +185,21 @@ import { buildNavGroups, PAGE_SECTIONS, PAGE_TITLES } from './app/shell/navigati
 import { Sidebar } from './app/shell/Sidebar';
 import { MobileBottomNav, MobileTopBar } from './app/shell/MobileNav';
 import { LandingPage } from './components/LandingPage';
+import { CourierPanel, RtoCostCard, ShipmentKpiStrip, useRtoCostAssumptions } from './components/CourierPanel';
+import { ReportsPanel } from './components/ReportsPanel';
+import { GetAppPage } from './components/GetAppPage';
+import { downloadRtoReportPdf } from './utils/rtoReportPdf';
+import { BillingSettingsPanel } from './components/BillingSettingsPanel';
+import { getPlanLimits, loadWorkspacePlan } from './utils/plans';
+
 import { LegalDocumentPage } from './components/LegalDocumentPage';
 import {
   LEGAL_ROUTES,
   matchLegalRoute,
   type LegalRouteSlug,
 } from './legal/constants';
+
+const MOBILE_PRIMARY_TABS: NavTab[] = ['overview', 'customers', 'pincode', 'data'];
 
 
 export const MAX_UPLOAD_ROWS = 9999999;
@@ -838,6 +847,7 @@ export default function App() {
       }),
     [activeRawOrders, profile.highRiskThreshold]
   );
+  const [rtoCostAssumptions, setRtoCostAssumptions] = useRtoCostAssumptions();
 
   const operatorSession = useMemo(
     () =>
@@ -3830,6 +3840,10 @@ export default function App() {
     }
   };
 
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/get-app') {
+    return <GetAppPage onOpenApp={() => window.location.assign('/app')} />;
+  }
+
   if (legalRoute) {
     return (
       <LegalDocumentPage
@@ -4200,6 +4214,12 @@ export default function App() {
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              <ShipmentKpiStrip orders={activeRawOrders} />
+              <RtoCostCard
+                orders={activeRawOrders}
+                assumptions={rtoCostAssumptions}
+                onOpenCouriers={() => setActiveTab('couriers')}
+              />
               {activeRawOrders.length === 0 && (
                 <section className="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <div className="space-y-1.5 max-w-xl">
@@ -5473,6 +5493,69 @@ export default function App() {
             </div>
           )}
 
+          {/* TAB 3b: COURIERS */}
+          {activeTab === 'couriers' && (
+            <CourierPanel
+              orders={activeRawOrders}
+              postalLabel={currencyCfg.postalLabel}
+              assumptions={rtoCostAssumptions}
+              onAssumptionsChange={setRtoCostAssumptions}
+            />
+          )}
+
+          {/* TAB 4b: REPORTS */}
+          {activeTab === 'reports' && (
+            <ReportsPanel
+              items={[
+                {
+                  id: 'rto-report',
+                  title: 'RTO report',
+                  format: 'PDF',
+                  description:
+                    'RTO rate, RTO cost (recorded vs estimated), couriers, courier × pincode gaps, delivery attempts and highest-RTO pincodes.',
+                  disabledReason: activeRawOrders.length === 0 ? 'Load orders first' : undefined,
+                  run: () =>
+                    downloadRtoReportPdf(activeRawOrders, analysis.summary, analysis.pincodes, {
+                      storeName: profile.storeName,
+                      assumptions: rtoCostAssumptions,
+                      postalLabel: currencyCfg.postalLabel,
+                    }),
+                },
+                {
+                  id: 'risk-summary',
+                  title: 'Customer risk summary',
+                  format: 'PDF',
+                  description: 'Order outcomes and the customers with the strongest risk signals, for human review.',
+                  disabledReason: activeRawOrders.length === 0 ? 'Load orders first' : undefined,
+                  run: () =>
+                    downloadRiskSummaryPdf(
+                      analysis.summary,
+                      analysis.customers,
+                      profile.storeName,
+                      currencyCode,
+                      convertSampleRates
+                    ),
+                },
+                {
+                  id: 'orders-csv',
+                  title: 'Scored orders',
+                  format: 'CSV',
+                  description: 'Every order with its risk score, level and reasons.',
+                  disabledReason: activeRawOrders.length === 0 ? 'Load orders first' : undefined,
+                  run: () => downloadScoredOrdersCsv(analysis.orders, currencyCode, convertSampleRates),
+                },
+                {
+                  id: 'customers-csv',
+                  title: 'Customer risk',
+                  format: 'CSV',
+                  description: 'One row per customer with orders, returns, RTOs and risk level. Needs a customer column.',
+                  disabledReason: analysis.customers.length === 0 ? 'No customer column in this data' : undefined,
+                  run: () => downloadCustomerRiskCsv(analysis.customers, currencyCode, convertSampleRates),
+                },
+              ]}
+            />
+          )}
+
           {/* TAB 4: ORDERS */}
           {activeTab === 'data' && (
             <div className="space-y-6">
@@ -6130,6 +6213,25 @@ export default function App() {
                 mailStatusRefreshKey={mailStatusRefreshKey}
               />
 
+              {user && !IS_PUBLIC_DEMO && (
+                <BillingSettingsPanel
+                  planTier={loadWorkspacePlan(workspaceOwnerId)}
+                  planLimits={getPlanLimits(loadWorkspacePlan(workspaceOwnerId))}
+                  ordersCount={activeRawOrders.length}
+                  storesCount={1}
+                  teamSeatsCount={Math.max(1, teamMembers.length)}
+                  canManageBilling={operatorSession.role === 'owner' || operatorSession.role === 'admin'}
+                  storeName={profile.storeName}
+                  defaultBillingEmail={user?.email || profile.email}
+                  getAuthHeaders={getApiAuthHeaders}
+                  onOpenPlanModal={() =>
+                    setStatusBanner(
+                      'Paid plans are not open during the beta. Your free trial needs no card and nothing is charged automatically.'
+                    )
+                  }
+                />
+              )}
+
               <BackupRestorePanel
                 ownerId={workspaceOwnerId}
                 accountEmail={user?.email || undefined}
@@ -6453,6 +6555,12 @@ export default function App() {
               >
                 Summary PDF
               </button>
+              <a
+                href="/get-app"
+                className="hover:text-black dark:hover:text-white underline underline-offset-4 cursor-pointer"
+              >
+                Get the app
+              </a>
             </div>
           </footer>
         </main>
@@ -6462,8 +6570,11 @@ export default function App() {
       <MobileBottomNav
         activeTab={activeTab}
         onNavigate={setActiveTab}
-        primary={navModel.groups.flatMap((g) => g.items).slice(0, 4)}
-        more={[...navModel.groups.flatMap((g) => g.items).slice(4), navModel.settings]}
+        primary={navModel.groups.flatMap((g) => g.items).filter((i) => MOBILE_PRIMARY_TABS.includes(i.id))}
+        more={[
+          ...navModel.groups.flatMap((g) => g.items).filter((i) => !MOBILE_PRIMARY_TABS.includes(i.id)),
+          navModel.settings,
+        ]}
         currencyCode={currencyCode}
         onCurrencyChange={handleCurrencyChange}
         piiMaskingEnabled={piiMaskingEnabled}

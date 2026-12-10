@@ -92,12 +92,14 @@ let A = '', B = '', userA = '';
 // ---------------- auth / onboarding
 await step('W01 signup A: POST /api/auth/session creates user + organisation + workspace', async () => {
   const r = await request(app).post('/api/auth/session').use(as('tok_a')); if (r.status !== 200) throw new Error(`${r.status} ${JSON.stringify(r.body).slice(0, 120)}`);
-  A = r.body.tenant.id; userA = r.body.user.id; return `tenant ${A.slice(0, 8)} isNewUser=${r.body.isNewUser}`;
+  A = r.body.tenant.id; userA = r.body.user.id; return `tenant ${A.slice(0, 8)}`;
 });
 await step('W02 signup B', async () => { const r = await request(app).post('/api/auth/session').use(as('tok_b')); if (r.status !== 200) throw new Error(String(r.status)); B = r.body.tenant.id; });
 await step('W03 login A again resolves the same organisation (no duplicate tenant)', async () => {
   const r = await request(app).post('/api/auth/session').use(as('tok_a'));
-  return r.status === 200 && r.body.tenant.id === A && r.body.isNewUser === false ? 'same tenant' : false;
+  // The session API does not return isNewUser; count the user's organisations in the database instead.
+  const owned = (await admin.query(`SELECT count(*)::int n FROM tenant_members WHERE user_id=$1`, [userA])).rows[0].n;
+  return r.status === 200 && r.body.tenant.id === A && owned === 1 ? 'same tenant, 1 membership' : `${r.status} owned=${owned}`;
 });
 await step('W04 invalid token is rejected (401)', async () => (await request(app).post('/api/auth/session').set('Authorization', 'Bearer nope')).status === 401);
 await step('W05 B cannot act in A\'s organisation by sending X-Tenant-Id (browser-supplied tenant id is not trusted)', async () => {

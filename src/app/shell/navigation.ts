@@ -1,4 +1,4 @@
-import { BarChart3, FileSpreadsheet, MapPin, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, FileSpreadsheet, FileText, MapPin, Settings, Truck, Users, type LucideIcon } from 'lucide-react';
 import type { NavTab } from '../routes';
 
 export interface NavCounts {
@@ -28,7 +28,7 @@ export interface NavGroup {
 
 /**
  * Grouped navigation (docs/design/INFORMATION_ARCHITECTURE.md §3).
- * Groups for RTO analytics, Couriers and Reports are added in later phases.
+ * Groups for RTO analytics and Reports are added in later phases.
  */
 export function buildNavGroups(counts: NavCounts, postalLabel: string): {
   groups: NavGroup[];
@@ -69,6 +69,7 @@ export function buildNavGroups(counts: NavCounts, postalLabel: string): {
             countLabel: `${postalLabel.toLowerCase()}s`,
             countTone: 'neutral',
           },
+          { id: 'couriers', label: 'Couriers', shortLabel: 'Couriers', Icon: Truck },
         ],
       },
       {
@@ -84,6 +85,7 @@ export function buildNavGroups(counts: NavCounts, postalLabel: string): {
             countLabel: 'orders',
             countTone: 'neutral',
           },
+          { id: 'reports', label: 'Reports', shortLabel: 'Reports', Icon: FileText },
         ],
       },
     ],
@@ -103,7 +105,9 @@ export const PAGE_TITLES: Record<NavTab, (postalLabel: string) => string> = {
   overview: () => 'Overview',
   customers: () => 'Customers',
   pincode: (p) => `${p} performance`,
+  couriers: () => 'Courier performance',
   data: () => 'Orders',
+  reports: () => 'Reports',
   rules: () => 'Settings',
 };
 
@@ -111,6 +115,8 @@ export const PAGE_SECTIONS: Record<NavTab, string> = {
   overview: 'Monitor',
   customers: 'Risk',
   pincode: 'Logistics',
+  couriers: 'Logistics',
   data: 'Data',
+  reports: 'Data',
   rules: 'Workspace',
 };
