@@ -187,6 +187,7 @@ import { MobileBottomNav, MobileTopBar } from './app/shell/MobileNav';
 import { LandingPage } from './components/LandingPage';
 import { CourierPanel, RtoCostCard, ShipmentKpiStrip, useRtoCostAssumptions } from './components/CourierPanel';
 import { ReportsPanel } from './components/ReportsPanel';
+import { GetAppPage } from './components/GetAppPage';
 import { downloadRtoReportPdf } from './utils/rtoReportPdf';
 import { BillingSettingsPanel } from './components/BillingSettingsPanel';
 import { getPlanLimits, loadWorkspacePlan } from './utils/plans';
@@ -3839,6 +3840,10 @@ export default function App() {
     }
   };
 
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/get-app') {
+    return <GetAppPage onOpenApp={() => window.location.assign('/app')} />;
+  }
+
   if (legalRoute) {
     return (
       <LegalDocumentPage
@@ -6550,6 +6555,12 @@ export default function App() {
               >
                 Summary PDF
               </button>
+              <a
+                href="/get-app"
+                className="hover:text-black dark:hover:text-white underline underline-offset-4 cursor-pointer"
+              >
+                Get the app
+              </a>
             </div>
           </footer>
         </main>

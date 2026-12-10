@@ -1075,7 +1075,7 @@ export const LiveConnectorsModal: React.FC<LiveConnectorsModalProps> = ({
               {!checkoutApiAllowed && (
                 <div className="p-3.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="text-amber-950 dark:text-amber-200">
-                    <strong>Business or Enterprise Plan Required:</strong> Live Checkout COD Risk API (
+                    <strong>Not in the beta yet:</strong> Live Checkout COD Risk API (
                     <code>POST /api/risk/check</code>) and scoped Tenant API Keys are included on Business and Enterprise plans.
                   </div>
                   <button
@@ -1087,7 +1087,7 @@ export const LiveConnectorsModal: React.FC<LiveConnectorsModalProps> = ({
                     }
                     className="px-3 py-1.5 rounded-md bg-black text-white dark:bg-white dark:text-black font-medium cursor-pointer whitespace-nowrap"
                   >
-                    Compare Plans
+                    After beta
                   </button>
                 </div>
               )}
