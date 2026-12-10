@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Truck } from 'lucide-react';
-import type { NormalizedOrder } from '../utils/riskEngine';
+import { isCancelledStatus, isCodPayment, isRtoStatus, type NormalizedOrder } from '../utils/riskEngine';
 import {
   analyseCouriers,
+  analyseDeliveryAttempts,
   summariseRtoCost,
   type CourierPincodeComparison,
   type RtoCostAssumptions,
@@ -50,6 +51,59 @@ export function useRtoCostAssumptions(): [RtoCostAssumptions, (next: RtoCostAssu
 }
 
 const card = 'border border-border bg-surface rounded-xl';
+
+/** Shipment-level KPIs (docs/design/SCREEN_IMPLEMENTATION_PLAN.md, Overview). */
+export function computeShipmentKpis(orders: NormalizedOrder[]) {
+  let shipments = 0;
+  let resolved = 0;
+  let rto = 0;
+  let codResolved = 0;
+  let codRto = 0;
+  for (const o of orders) {
+    if (isCancelledStatus(o.orderStatus)) continue;
+    shipments += 1;
+    const isRto = isRtoStatus(o.orderStatus);
+    const s = String(o.orderStatus || '').toLowerCase();
+    const isResolved = isRto || s === 'delivered' || s === 'returned';
+    if (!isResolved) continue;
+    resolved += 1;
+    const cod = isCodPayment(o.paymentMode);
+    if (cod) codResolved += 1;
+    if (isRto) {
+      rto += 1;
+      if (cod) codRto += 1;
+    }
+  }
+  return {
+    shipments,
+    resolved,
+    rtoRate: resolved ? rto / resolved : null,
+    codRtoRate: codResolved ? codRto / codResolved : null,
+    deliveryRate: resolved ? (resolved - rto) / resolved : null,
+  };
+}
+
+export const ShipmentKpiStrip: React.FC<{ orders: NormalizedOrder[] }> = ({ orders }) => {
+  const k = useMemo(() => computeShipmentKpis(orders), [orders]);
+  if (k.shipments === 0) return null;
+  const tiles: Array<{ label: string; value: string; hint: string; tone?: string }> = [
+    { label: 'Shipments', value: k.shipments.toLocaleString('en-IN'), hint: 'Orders, not counting cancelled' },
+    { label: 'RTO rate', value: pct(k.rtoRate), hint: `Of ${k.resolved.toLocaleString('en-IN')} with a final outcome`, tone: 'text-danger' },
+    { label: 'COD RTO rate', value: pct(k.codRtoRate), hint: 'COD shipments only' },
+    { label: 'Delivery success', value: pct(k.deliveryRate), hint: 'Delivered (incl. later returns)' },
+  ];
+  return (
+    <section aria-label="RTO at a glance" className={`${card} grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-border overflow-hidden`}>
+      {tiles.map((t) => (
+        <div key={t.label} className="p-4">
+          <div className="text-xs text-fg-muted">{t.label}</div>
+          <div className={`mt-1.5 text-2xl font-semibold font-mono tabular-nums ${t.tone ?? 'text-fg'}`}>{t.value}</div>
+          <div className="text-[11px] text-fg-subtle mt-0.5">{t.hint}</div>
+        </div>
+      ))}
+    </section>
+  );
+};
 
 export const RtoCostCard: React.FC<{
   orders: NormalizedOrder[];
@@ -150,6 +204,7 @@ export const CourierPanel: React.FC<{
   onAssumptionsChange: (next: RtoCostAssumptions) => void;
 }> = ({ orders, postalLabel, assumptions, onAssumptionsChange }) => {
   const analysis = useMemo(() => analyseCouriers(orders, { assumptions }), [orders, assumptions]);
+  const ndr = useMemo(() => analyseDeliveryAttempts(orders), [orders]);
   const [showAllPins, setShowAllPins] = useState(false);
 
   if (!analysis.hasCourierData) {
@@ -283,6 +338,61 @@ export const CourierPanel: React.FC<{
                     <td className="text-right font-mono tabular-nums px-4 py-2.5">{c.historicalExcessRto}</td>
                     <td className="px-4 py-2.5 text-xs">
                       {c.clearGap ? <span className="text-danger font-medium">Clear gap</span> : <span className="text-fg-subtle">Within noise</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className={`${card} overflow-hidden`} aria-labelledby="ndr-heading">
+        <div className="p-5 border-b border-border">
+          <h2 id="ndr-heading" className="text-sm font-semibold text-fg">
+            Delivery attempts (NDR)
+          </h2>
+          <p className="text-xs text-fg-muted mt-0.5 max-w-2xl">
+            {ndr.hasAttemptData
+              ? `${ndr.resolvedWithAttempts.toLocaleString('en-IN')} of ${ndr.resolved.toLocaleString('en-IN')} shipments with a final outcome have an attempt count. Needing 2+ attempts means at least one failed delivery (an NDR).`
+              : 'Add a delivery attempts column (for example "Attempts" from your shipping panel) to see how failed deliveries turn into RTO.'}
+          </p>
+        </div>
+        {ndr.hasAttemptData && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-border">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-fg-muted bg-surface-muted">
+                <tr>
+                  <th scope="col" className="text-left font-medium px-4 py-2">Attempts</th>
+                  <th scope="col" className="text-right font-medium px-4 py-2">Shipments</th>
+                  <th scope="col" className="text-right font-medium px-4 py-2">RTO rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {ndr.buckets.map((b) => (
+                  <tr key={b.label}>
+                    <th scope="row" className="text-left font-medium px-4 py-2.5">{b.label}</th>
+                    <td className="text-right font-mono tabular-nums px-4 py-2.5">{b.resolved.toLocaleString('en-IN')}</td>
+                    <td className="text-right font-mono tabular-nums px-4 py-2.5">{b.resolved ? pct(b.rtoRate) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <table className="w-full text-sm">
+              <thead className="text-xs text-fg-muted bg-surface-muted">
+                <tr>
+                  <th scope="col" className="text-left font-medium px-4 py-2">Courier</th>
+                  <th scope="col" className="text-right font-medium px-4 py-2">First-attempt delivery</th>
+                  <th scope="col" className="text-right font-medium px-4 py-2">RTO after 2+ attempts</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {ndr.couriers.map((c) => (
+                  <tr key={c.courier}>
+                    <th scope="row" className="text-left font-medium px-4 py-2.5">{c.courier}</th>
+                    <td className="text-right font-mono tabular-nums px-4 py-2.5">{pct(c.firstAttemptRate)}</td>
+                    <td className="text-right font-mono tabular-nums px-4 py-2.5">
+                      {pct(c.multiAttemptRtoRate)} <span className="text-fg-subtle">of {c.multiAttempt}</span>
                     </td>
                   </tr>
                 ))}

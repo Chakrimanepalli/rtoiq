@@ -5,7 +5,7 @@
  * The five existing tabs keep their internal ids; only their URLs are new.
  * `/` stays a valid home for the Overview tab so existing links keep working.
  */
-export type NavTab = 'overview' | 'customers' | 'pincode' | 'couriers' | 'data' | 'rules';
+export type NavTab = 'overview' | 'customers' | 'pincode' | 'couriers' | 'data' | 'reports' | 'rules';
 
 export const TAB_PATHS: Record<NavTab, string> = {
   overview: '/app',
@@ -13,6 +13,7 @@ export const TAB_PATHS: Record<NavTab, string> = {
   pincode: '/app/pincodes',
   couriers: '/app/couriers',
   data: '/app/orders',
+  reports: '/app/reports',
   rules: '/app/settings',
 };
 

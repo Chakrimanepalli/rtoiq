@@ -1,4 +1,4 @@
-import { BarChart3, FileSpreadsheet, MapPin, Settings, Truck, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, FileSpreadsheet, FileText, MapPin, Settings, Truck, Users, type LucideIcon } from 'lucide-react';
 import type { NavTab } from '../routes';
 
 export interface NavCounts {
@@ -85,6 +85,7 @@ export function buildNavGroups(counts: NavCounts, postalLabel: string): {
             countLabel: 'orders',
             countTone: 'neutral',
           },
+          { id: 'reports', label: 'Reports', shortLabel: 'Reports', Icon: FileText },
         ],
       },
     ],
@@ -106,6 +107,7 @@ export const PAGE_TITLES: Record<NavTab, (postalLabel: string) => string> = {
   pincode: (p) => `${p} performance`,
   couriers: () => 'Courier performance',
   data: () => 'Orders',
+  reports: () => 'Reports',
   rules: () => 'Settings',
 };
 
@@ -115,5 +117,6 @@ export const PAGE_SECTIONS: Record<NavTab, string> = {
   pincode: 'Logistics',
   couriers: 'Logistics',
   data: 'Data',
+  reports: 'Data',
   rules: 'Workspace',
 };

@@ -185,7 +185,9 @@ import { buildNavGroups, PAGE_SECTIONS, PAGE_TITLES } from './app/shell/navigati
 import { Sidebar } from './app/shell/Sidebar';
 import { MobileBottomNav, MobileTopBar } from './app/shell/MobileNav';
 import { LandingPage } from './components/LandingPage';
-import { CourierPanel, RtoCostCard, useRtoCostAssumptions } from './components/CourierPanel';
+import { CourierPanel, RtoCostCard, ShipmentKpiStrip, useRtoCostAssumptions } from './components/CourierPanel';
+import { ReportsPanel } from './components/ReportsPanel';
+import { downloadRtoReportPdf } from './utils/rtoReportPdf';
 import { BillingSettingsPanel } from './components/BillingSettingsPanel';
 import { getPlanLimits, loadWorkspacePlan } from './utils/plans';
 
@@ -4207,6 +4209,7 @@ export default function App() {
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              <ShipmentKpiStrip orders={activeRawOrders} />
               <RtoCostCard
                 orders={activeRawOrders}
                 assumptions={rtoCostAssumptions}
@@ -5492,6 +5495,59 @@ export default function App() {
               postalLabel={currencyCfg.postalLabel}
               assumptions={rtoCostAssumptions}
               onAssumptionsChange={setRtoCostAssumptions}
+            />
+          )}
+
+          {/* TAB 4b: REPORTS */}
+          {activeTab === 'reports' && (
+            <ReportsPanel
+              items={[
+                {
+                  id: 'rto-report',
+                  title: 'RTO report',
+                  format: 'PDF',
+                  description:
+                    'RTO rate, RTO cost (recorded vs estimated), couriers, courier × pincode gaps, delivery attempts and highest-RTO pincodes.',
+                  disabledReason: activeRawOrders.length === 0 ? 'Load orders first' : undefined,
+                  run: () =>
+                    downloadRtoReportPdf(activeRawOrders, analysis.summary, analysis.pincodes, {
+                      storeName: profile.storeName,
+                      assumptions: rtoCostAssumptions,
+                      postalLabel: currencyCfg.postalLabel,
+                    }),
+                },
+                {
+                  id: 'risk-summary',
+                  title: 'Customer risk summary',
+                  format: 'PDF',
+                  description: 'Order outcomes and the customers with the strongest risk signals, for human review.',
+                  disabledReason: activeRawOrders.length === 0 ? 'Load orders first' : undefined,
+                  run: () =>
+                    downloadRiskSummaryPdf(
+                      analysis.summary,
+                      analysis.customers,
+                      profile.storeName,
+                      currencyCode,
+                      convertSampleRates
+                    ),
+                },
+                {
+                  id: 'orders-csv',
+                  title: 'Scored orders',
+                  format: 'CSV',
+                  description: 'Every order with its risk score, level and reasons.',
+                  disabledReason: activeRawOrders.length === 0 ? 'Load orders first' : undefined,
+                  run: () => downloadScoredOrdersCsv(analysis.orders, currencyCode, convertSampleRates),
+                },
+                {
+                  id: 'customers-csv',
+                  title: 'Customer risk',
+                  format: 'CSV',
+                  description: 'One row per customer with orders, returns, RTOs and risk level. Needs a customer column.',
+                  disabledReason: analysis.customers.length === 0 ? 'No customer column in this data' : undefined,
+                  run: () => downloadCustomerRiskCsv(analysis.customers, currencyCode, convertSampleRates),
+                },
+              ]}
             />
           )}
 

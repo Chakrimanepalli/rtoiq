@@ -340,3 +340,101 @@ export function analyseCouriers(
     minSample,
   };
 }
+
+export interface AttemptBucket {
+  label: string;
+  resolved: number;
+  rto: number;
+  rtoRate: number;
+}
+
+export interface CourierAttemptMetric {
+  courier: string;
+  withAttempts: number;
+  firstAttemptDelivered: number;
+  /** Delivered on the first attempt ÷ resolved shipments with an attempt count. */
+  firstAttemptRate: number;
+  multiAttempt: number;
+  multiAttemptRto: number;
+  /** RTO ÷ resolved shipments that needed 2+ attempts (a proxy for NDR → RTO). */
+  multiAttemptRtoRate: number | null;
+}
+
+export interface NdrAnalysis {
+  hasAttemptData: boolean;
+  /** Resolved shipments with an attempt count. */
+  resolvedWithAttempts: number;
+  resolved: number;
+  buckets: AttemptBucket[];
+  couriers: CourierAttemptMetric[];
+  multiAttempt: number;
+  multiAttemptRto: number;
+  multiAttemptRtoRate: number | null;
+}
+
+/**
+ * Delivery-attempt (NDR) analysis from the optional delivery_attempts column.
+ * 2+ attempts on a resolved shipment means at least one failed attempt (an NDR).
+ * Only resolved shipments with an attempt count are used.
+ */
+export function analyseDeliveryAttempts(orders: NormalizedOrder[]): NdrAnalysis {
+  const bucketDefs = ['1 attempt', '2 attempts', '3 attempts', '4+ attempts'];
+  const buckets = bucketDefs.map((label) => ({ label, resolved: 0, rto: 0, rtoRate: 0 }));
+  const perCourier = new Map<string, { labels: Map<string, number>; n: number; first: number; multi: number; multiRto: number }>();
+  let resolved = 0;
+  let withAttempts = 0;
+  let multi = 0;
+  let multiRto = 0;
+
+  for (const o of orders) {
+    if (isCancelledStatus(o.orderStatus)) continue;
+    const rto = isRtoStatus(o.orderStatus);
+    const delivered = isDeliveredOutcome(o.orderStatus);
+    if (!rto && !delivered) continue;
+    resolved += 1;
+    const attempts = o.deliveryAttempts;
+    if (typeof attempts !== 'number' || attempts < 1) continue;
+    withAttempts += 1;
+    const b = buckets[Math.min(attempts, 4) - 1];
+    b.resolved += 1;
+    if (rto) b.rto += 1;
+    if (attempts >= 2) {
+      multi += 1;
+      if (rto) multiRto += 1;
+    }
+    const key = courierKey(o) || '__unknown__';
+    const c = perCourier.get(key) ?? { labels: new Map(), n: 0, first: 0, multi: 0, multiRto: 0 };
+    perCourier.set(key, c);
+    const label = key === '__unknown__' ? UNKNOWN_COURIER : (o.courier as string).trim();
+    c.labels.set(label, (c.labels.get(label) ?? 0) + 1);
+    c.n += 1;
+    if (delivered && attempts === 1) c.first += 1;
+    if (attempts >= 2) {
+      c.multi += 1;
+      if (rto) c.multiRto += 1;
+    }
+  }
+  for (const b of buckets) b.rtoRate = b.resolved ? b.rto / b.resolved : 0;
+  const couriers: CourierAttemptMetric[] = Array.from(perCourier.values())
+    .map((c) => ({
+      courier: mostCommonLabel(c.labels, UNKNOWN_COURIER),
+      withAttempts: c.n,
+      firstAttemptDelivered: c.first,
+      firstAttemptRate: c.n ? c.first / c.n : 0,
+      multiAttempt: c.multi,
+      multiAttemptRto: c.multiRto,
+      multiAttemptRtoRate: c.multi ? c.multiRto / c.multi : null,
+    }))
+    .sort((a, b) => b.withAttempts - a.withAttempts || a.courier.localeCompare(b.courier));
+
+  return {
+    hasAttemptData: withAttempts > 0,
+    resolvedWithAttempts: withAttempts,
+    resolved,
+    buckets,
+    couriers,
+    multiAttempt: multi,
+    multiAttemptRto: multiRto,
+    multiAttemptRtoRate: multi ? multiRto / multi : null,
+  };
+}

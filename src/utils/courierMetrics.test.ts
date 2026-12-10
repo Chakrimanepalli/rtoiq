@@ -126,3 +126,34 @@ describe('courier analysis', () => {
     expect(wilsonInterval(0, 0)).toEqual({ low: 0, high: 0 });
   });
 });
+
+describe('delivery attempt (NDR) analysis', () => {
+  it('buckets attempts, computes first-attempt and multi-attempt RTO rates', async () => {
+    const { analyseDeliveryAttempts } = await import('./courierMetrics');
+    const orders = [
+      order(1, { courier: 'A', deliveryAttempts: 1, orderStatus: 'Delivered' }),
+      order(2, { courier: 'A', deliveryAttempts: 1, orderStatus: 'Delivered' }),
+      order(3, { courier: 'A', deliveryAttempts: 2, orderStatus: 'Delivered' }),
+      order(4, { courier: 'A', deliveryAttempts: 3, orderStatus: 'RTO' }),
+      order(5, { courier: 'A', deliveryAttempts: 5, orderStatus: 'RTO' }),
+      order(6, { courier: 'A', orderStatus: 'RTO' }), // no attempt count: left out
+      order(7, { courier: 'A', deliveryAttempts: 1, orderStatus: 'In Transit' }), // unresolved: left out
+    ];
+    const ndr = analyseDeliveryAttempts(orders);
+    expect(ndr.hasAttemptData).toBe(true);
+    expect(ndr.resolved).toBe(6);
+    expect(ndr.resolvedWithAttempts).toBe(5);
+    expect(ndr.buckets.map((b) => b.resolved)).toEqual([2, 1, 1, 1]);
+    expect(ndr.buckets[3].rtoRate).toBe(1);
+    expect(ndr.multiAttempt).toBe(3);
+    expect(ndr.multiAttemptRto).toBe(2);
+    const [a] = ndr.couriers;
+    expect(a.firstAttemptRate).toBeCloseTo(2 / 5);
+    expect(a.multiAttemptRtoRate).toBeCloseTo(2 / 3);
+  });
+
+  it('reports no attempt data when the column is absent', async () => {
+    const { analyseDeliveryAttempts } = await import('./courierMetrics');
+    expect(analyseDeliveryAttempts([order(1, { orderStatus: 'RTO' })]).hasAttemptData).toBe(false);
+  });
+});
