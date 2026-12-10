@@ -9,7 +9,7 @@ import {
   type RtoCostSummary,
 } from '../utils/courierMetrics';
 
-const ASSUMPTIONS_KEY = 'rtoiq.rtoCostAssumptions.v1';
+const ASSUMPTIONS_STORAGE_SLOT = 'rtoiq.rtoCostAssumptions.v1';
 
 function inr(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -21,7 +21,7 @@ function pct(rate: number | null): string {
 
 function loadAssumptions(): RtoCostAssumptions {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(ASSUMPTIONS_KEY) : null;
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(ASSUMPTIONS_STORAGE_SLOT) : null;
     if (!raw) return {};
     const parsed = JSON.parse(raw) as RtoCostAssumptions;
     const clean: RtoCostAssumptions = {};
@@ -41,7 +41,7 @@ export function useRtoCostAssumptions(): [RtoCostAssumptions, (next: RtoCostAssu
   const save = (next: RtoCostAssumptions) => {
     setValue(next);
     try {
-      localStorage.setItem(ASSUMPTIONS_KEY, JSON.stringify(next));
+      localStorage.setItem(ASSUMPTIONS_STORAGE_SLOT, JSON.stringify(next));
     } catch {
       /* storage unavailable: keep in memory */
     }
