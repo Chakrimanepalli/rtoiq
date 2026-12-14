@@ -25,7 +25,12 @@ import type {
   TenantRecord,
 } from './types.ts';
 
-const EPHEMERAL_SANDBOX_SIGNING_SECRET = crypto.randomBytes(32).toString('hex');
+// Created on first use: Cloudflare Workers forbid random values at import time.
+let ephemeralSandboxSigningSecret = '';
+function getEphemeralSandboxSigningSecret(): string {
+  if (!ephemeralSandboxSigningSecret) ephemeralSandboxSigningSecret = crypto.randomBytes(32).toString('hex');
+  return ephemeralSandboxSigningSecret;
+}
 
 export interface RazorpayCheckoutInitResult {
   mode: 'razorpay' | 'sandbox';
@@ -193,7 +198,7 @@ export function isRazorpayLiveConfigured(): boolean {
 
 function getSandboxSigningSecret(): string {
   const cfg = getServerConfig();
-  return cfg.encryptionKeyHexOrBase64 || EPHEMERAL_SANDBOX_SIGNING_SECRET;
+  return cfg.encryptionKeyHexOrBase64 || getEphemeralSandboxSigningSecret();
 }
 
 export function signSandboxOrderToken(

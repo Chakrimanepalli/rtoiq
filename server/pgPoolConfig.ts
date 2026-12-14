@@ -30,7 +30,8 @@ export function buildPgPoolConfig(
   sslEnabled: boolean,
   env: NodeJS.ProcessEnv = process.env
 ): PoolConfig {
-  const serverless = Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME);
+  const cloudflare = env.RTOIQ_RUNTIME === 'cloudflare';
+  const serverless = Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME || cloudflare);
   const pooled = isTransactionPoolerUrl(databaseUrl);
   const timeoutMs = positiveInt(env.PG_STATEMENT_TIMEOUT_MS) ?? 15_000;
 
@@ -43,6 +44,12 @@ export function buildPgPoolConfig(
     idleTimeoutMillis: serverless ? 10_000 : 30_000,
     connectionTimeoutMillis: 8_000,
   };
+
+  if (cloudflare) {
+    // Workers cannot reuse a socket opened during another request, so each
+    // client is closed after one use instead of going back to the pool.
+    config.maxUses = 1;
+  }
 
   if (pooled) {
     // Transaction pooler: no session settings. Bound the wait on the client side.
