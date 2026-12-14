@@ -423,7 +423,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   let realtimeBus: RealtimeEventBus;
   if (options.realtimeBus) {
     realtimeBus = options.realtimeBus;
-  } else if (pgPool && cfg.databaseUrl && !cfg.isTest && !process.env.VERCEL) {
+  } else if (pgPool && cfg.databaseUrl && !cfg.isTest && !process.env.VERCEL && process.env.RTOIQ_RUNTIME !== 'cloudflare') {
     try {
       realtimeBus = createPostgresRealtimeBus(pgPool, cfg.databaseUrl, cfg.databaseSsl);
     } catch (err) {

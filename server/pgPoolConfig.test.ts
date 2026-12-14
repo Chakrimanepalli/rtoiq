@@ -40,4 +40,11 @@ describe('buildPgPoolConfig', () => {
       statement_timeout: 15_000,
     });
   });
+  it('closes each client after one use on Cloudflare Workers', () => {
+    const cfg = buildPgPoolConfig('postgresql://u:p@db.example.com:5432/postgres', true, {
+      RTOIQ_RUNTIME: 'cloudflare',
+    } as NodeJS.ProcessEnv);
+    expect(cfg.maxUses).toBe(1);
+    expect(cfg.max).toBe(3);
+  });
 });
