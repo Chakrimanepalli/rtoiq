@@ -49,6 +49,12 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://www.rtoiq.com/developers</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://www.rtoiq.com/reduce-rto</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>

@@ -27,12 +27,12 @@ export const LANDING_FAQ: FaqItem[] = [
   {
     question: 'Does RTOIQ work with Shopify and WooCommerce?',
     answer:
-      'Yes. Upload an order CSV exported from any store, or connect Shopify, WooCommerce, Shiprocket and Delhivery webhooks. A pre-dispatch risk API (POST /api/risk/check) is also available.',
+      'Yes. Upload an order CSV exported from any store, or connect Shopify, WooCommerce, Shiprocket and Delhivery. Developers can also call a pre-dispatch risk API, described on the developer page.',
   },
   {
     question: 'Is RTOIQ free to try?',
     answer:
-      'Yes. You can explore the workspace with built-in sample orders without signing in. Sign in to upload and save your own orders.',
+      'Yes. RTOIQ is free during the beta. You can explore the workspace with built-in sample orders without signing in. Sign in to upload and save orders; during the beta, please use sample or anonymised order data.',
   },
 ];
 

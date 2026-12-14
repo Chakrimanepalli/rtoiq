@@ -116,6 +116,8 @@ export interface MarketPulseMetrics {
   // What-If Policy & Margin Protection Simulation
   flaggedCodOrdersCount: number;
   preventedRtoOrdersCount: number;
+  /** Flagged orders that ended as customer returns (not RTO). Their cost is part of the savings figure. */
+  preventedReturnOrdersCount: number;
   recoveredPrepaidOrdersCount: number;
   savedDeadFreightAndHandling: number;
   projectedCm2AfterPolicy: number;
@@ -689,6 +691,7 @@ export function computeMarketPulseMetrics(
     trendOutlierCap,
     flaggedCodOrdersCount,
     preventedRtoOrdersCount,
+    preventedReturnOrdersCount: flaggedReturnCount,
     recoveredPrepaidOrdersCount,
     savedDeadFreightAndHandling,
     projectedCm2AfterPolicy,

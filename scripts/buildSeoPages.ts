@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GUIDES } from '../src/seo/guides.ts';
+import { DEVELOPER_PAGE } from '../src/seo/developers.ts';
 import { renderGuidePage, renderGuidesIndex, renderSitemap } from '../src/seo/renderGuide.ts';
 
 const publicDir = join(process.cwd(), 'public');
@@ -13,6 +14,7 @@ for (const guide of GUIDES) {
   writeFileSync(join(publicDir, `${guide.slug}.html`), renderGuidePage(guide));
 }
 writeFileSync(join(publicDir, 'guides.html'), renderGuidesIndex());
+writeFileSync(join(publicDir, 'developers.html'), renderGuidePage(DEVELOPER_PAGE));
 writeFileSync(join(publicDir, 'sitemap.xml'), renderSitemap());
 
-console.log(`SEO pages: ${GUIDES.length} guides + /guides index + sitemap.xml`);
+console.log(`SEO pages: ${GUIDES.length} guides + /guides index + /developers + sitemap.xml`);

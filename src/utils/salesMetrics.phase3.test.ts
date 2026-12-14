@@ -321,3 +321,25 @@ describe('Phase 3 Sales Dashboard Metrics & Quick Order Intake', () => {
   });
 });
 
+
+describe('Sample workspace demo stays coherent', () => {
+  it('leads with a COD RTO case and never shows savings with zero avoidable orders', () => {
+    const analysis = analyseOrders(parseCsvToOrders(SAMPLE_ORDERS_CSV), { highRiskThreshold: 50 });
+    const top = [...analysis.customers].sort((a, b) => b.riskScore - a.riskScore)[0];
+    expect(top.riskLevel).toBe('High');
+    expect(top.riskReasons).toMatch(/RTO/);
+    expect(top.riskReasons).not.toMatch(/3 or more returns/);
+
+    const pulse = computeMarketPulseMetrics(
+      analysis.orders,
+      analysis.customers,
+      analysis.pincodes,
+      analysis.summary,
+      DEFAULT_UNIT_ECONOMICS_CONFIG
+    );
+    if (pulse.projectedNetProfitUplift > 0) {
+      expect(pulse.preventedRtoOrdersCount + pulse.preventedReturnOrdersCount).toBeGreaterThan(0);
+    }
+    expect(pulse.preventedRtoOrdersCount).toBeGreaterThan(0);
+  });
+});

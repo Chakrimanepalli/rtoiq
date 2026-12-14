@@ -196,6 +196,7 @@ const STATIC_ROUTES: Array<{ path: string; changefreq: string; priority: string 
   { path: '/security', changefreq: 'monthly', priority: '0.4' },
   { path: '/dpa', changefreq: 'monthly', priority: '0.3' },
   { path: '/contact', changefreq: 'monthly', priority: '0.4' },
+  { path: '/developers', changefreq: 'monthly', priority: '0.5' },
 ];
 
 export function renderSitemap(all: Guide[] = GUIDES, lastmod = '2026-11-29'): string {
