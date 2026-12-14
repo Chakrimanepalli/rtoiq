@@ -10,3 +10,5 @@ coverage/
 
 .vercel
 .env*
+.wrangler/
+.dev.vars

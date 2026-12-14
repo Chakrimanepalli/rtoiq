@@ -17,7 +17,9 @@
     "check:env": "tsx scripts/checkEnv.ts --example .env.example",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "smoke": "node scripts/smokeTest.mjs",
-    "build:seo": "tsx scripts/buildSeoPages.ts"
+    "build:seo": "tsx scripts/buildSeoPages.ts",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@sentry/node": "^11.16.0",
@@ -60,7 +62,8 @@
     "supertest": "^7.3.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.173.1"
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.7",

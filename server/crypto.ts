@@ -3,7 +3,12 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 import { getServerConfig } from './env.ts';
 
-const EPHEMERAL_DEV_KEY = crypto.randomBytes(32);
+// Created on first use: Cloudflare Workers forbid random values at import time.
+let ephemeralDevKey: Buffer | null = null;
+function getEphemeralDevKey(): Buffer {
+  if (!ephemeralDevKey) ephemeralDevKey = crypto.randomBytes(32);
+  return ephemeralDevKey;
+}
 
 function deriveAesKeyBuffer(raw: string, isProd: boolean): Buffer {
   if (/^[0-9a-fA-F]{64}$/.test(raw)) {
@@ -43,7 +48,7 @@ function buildEncryptionKeyring(): { activeKeyId: string; keys: Map<string, Buff
   } else if (requirePersistentKey) {
     throw new Error('ENCRYPTION_KEY is required in production for AES-256-GCM encryption.');
   } else {
-    keys.set(activeKeyId, EPHEMERAL_DEV_KEY);
+    keys.set(activeKeyId, getEphemeralDevKey());
   }
 
   // Optional previous key(s) for zero-downtime key rotation
