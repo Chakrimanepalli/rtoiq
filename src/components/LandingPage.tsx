@@ -17,6 +17,8 @@ interface LandingPageProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onEnterWorkspace: () => void;
+  /** Opens the workspace with the store connector settings (Shopify) shown. */
+  onConnectShopify?: () => void;
   onNavigateLegal: (path: LegalRouteSlug) => void;
   onOpenLegal?: (tab: LegalTab) => void;
 }
@@ -99,15 +101,15 @@ const STEPS = [
   },
   {
     step: '02',
-    title: 'Upload your order CSV',
+    title: 'Add your orders',
     description:
-      'Standardize messy dates, phone digits, and duplicates automatically in your browser.',
+      'Connect Shopify or upload an order CSV. During the beta, use a sample or anonymised export. Messy dates, phone digits and duplicates are cleaned in your browser.',
   },
   {
     step: '03',
-    title: 'Export dispatch queues',
+    title: 'Act before you ship',
     description:
-      'Download WhatsApp confirmation lists, pincode COD blocklists, or call /api/risk/check.',
+      'Download WhatsApp confirmation lists and pincode COD blocklists, then hold or confirm risky COD orders before courier pickup.',
   },
 ] as const;
 
@@ -126,25 +128,73 @@ const CAPABILITIES = [
   },
   {
     index: '03',
-    title: 'Pre-Dispatch Risk API',
+    title: 'Clear Next Steps',
     detail:
-      'Query POST /api/risk/check with a scoped key to receive ALLOW_COD, VERIFY_WHATSAPP, or REQUIRE_PREPAID.',
+      'Each risky COD order gets one action: ship it, confirm it on WhatsApp first, or ask for prepaid payment.',
   },
   {
     index: '04',
-    title: 'Storefront & Courier Webhooks',
+    title: 'Store & Courier Sync',
     detail:
-      'Verify HMAC-signed events from Shopify, WooCommerce, Shiprocket, and Delhivery in isolated workspaces.',
+      'Bring in orders from Shopify and WooCommerce, and delivery failures from Shiprocket and Delhivery, in a workspace that only your team can see.',
   },
 ] as const;
+
+interface PricingPlan {
+  name: string;
+  price: string;
+  period: string;
+  orders: string;
+  features: string[];
+}
+
+// Display only: there is no billing or plan enforcement behind these yet.
+// Everything is free while RTOIQ is in beta.
+const PRICING_PLANS: PricingPlan[] = [
+  {
+    name: 'Free',
+    price: '₹0',
+    period: 'forever',
+    orders: 'Up to 300 COD orders a month',
+    features: ['CSV upload and export', 'Risk reasons for every order', 'Pincode COD blocklist'],
+  },
+  {
+    name: 'Starter',
+    price: '₹999',
+    period: 'a month',
+    orders: 'Up to 2,000 orders a month',
+    features: ['Everything in Free', 'Shopify order sync', 'WhatsApp confirmation lists'],
+  },
+  {
+    name: 'Growth',
+    price: '₹2,499',
+    period: 'a month',
+    orders: 'Up to 10,000 orders a month',
+    features: ['Everything in Starter', 'Risk API and webhooks', 'Team logins', '₹0.25 per order above 10,000'],
+  },
+];
+
+/**
+ * A real, permissioned result from a beta store. Keep this null until the
+ * store has agreed to be named; the section stays hidden while it is null.
+ * Never fill it with made-up names or numbers.
+ */
+interface VerifiedResult {
+  store: string;
+  result: string;
+  quote?: string;
+}
+const VERIFIED_RESULT = null as VerifiedResult | null;
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   theme,
   onToggleTheme,
   onEnterWorkspace,
+  onConnectShopify,
   onNavigateLegal,
   onOpenLegal,
 }) => {
+  const handleConnectShopify = onConnectShopify ?? onEnterWorkspace;
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>('ring');
   const activeScenario =
     PREVIEW_SCENARIOS.find((s) => s.id === selectedScenarioId) || PREVIEW_SCENARIOS[0];
@@ -156,11 +206,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       ? 'text-amber-700 dark:text-amber-300'
       : 'text-[#00874E] dark:text-emerald-400';
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] flex flex-col">
       {/* Beta Notice */}
@@ -168,7 +213,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         role="note"
         className="w-full bg-emerald-50 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-900 px-4 py-1.5 text-center text-xs font-medium text-emerald-950 dark:text-emerald-100"
       >
-        Free beta for Indian D2C sellers. Your orders stay private to your account.
+        Free during beta for Indian D2C sellers. Please use sample or anonymised order data while we are in beta.
       </div>
 
       {/* Strict 3-Zone Top Bar */}
@@ -199,10 +244,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Checks
             </a>
             <a
-              href="#privacy"
+              href="#pricing"
               className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Privacy
+              Pricing
+            </a>
+            <a
+              href="/developers"
+              className="hover:text-black dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+            >
+              Developers
             </a>
           </nav>
 
@@ -239,33 +290,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   textWrap: 'balance',
                 }}
               >
-                Reduce RTO. Spot risky COD orders before dispatch.
+                Stop paying shipping twice on COD orders that come back.
               </h1>
 
               <p className="text-base text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-lg">
-                Cut Return to Origin (RTO) losses on cash-on-delivery orders. Upload an order CSV or explore sample records to catch repeat returners, shared phone rings, and high-RTO pincodes before shipping.
+                Every RTO costs you the forward courier fee, the return fee and blocked stock. RTOIQ flags the cash-on-delivery orders most likely to come back, so you confirm them or ask for prepaid before you ship, and shows the rupees you keep.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
-                  onClick={onEnterWorkspace}
+                  onClick={handleConnectShopify}
                   className="group inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 text-sm font-semibold bg-[#00874E] hover:bg-[#006F40] text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <span>Open Workspace</span>
+                  <span>Connect Shopify</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollToSection('how-it-works')}
+                  onClick={onEnterWorkspace}
                   className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 text-sm font-medium border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-800 dark:text-neutral-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  See how it works
+                  Try with sample orders
                 </button>
               </div>
 
               <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                Free beta · No sign-in required to explore · CSV &amp; webhook ready
+                Free during beta · No sign-in needed for sample orders · CSV upload works with any store
               </div>
             </div>
 
@@ -376,7 +427,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={onEnterWorkspace}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <span>Test with your orders</span>
+                    <span>Try it on sample orders</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -463,6 +514,126 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* Early access (no invented proof; real result shows only once verified) */}
+        <section
+          id="early-access"
+          className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]"
+        >
+          <div className="max-w-5xl mx-auto px-6 py-16 space-y-8">
+            <div className="max-w-2xl space-y-3">
+              <div className="text-xs font-semibold text-[#00874E] dark:text-emerald-400">
+                Early access
+              </div>
+              <h2 className="text-2xl lg:text-3xl font-bold font-display tracking-tight">
+                RTOIQ is new. We are looking for our first stores.
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                We don't have customer results to show yet, and we won't make any up. If you ship COD orders in India, try RTOIQ free during the beta and tell us what it catches. Your feedback shapes what we build next.
+              </p>
+            </div>
+
+            {VERIFIED_RESULT && (
+              <figure className="max-w-2xl rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 space-y-2">
+                <div className="text-lg font-semibold text-[#09090B] dark:text-white">
+                  {VERIFIED_RESULT.result}
+                </div>
+                {VERIFIED_RESULT.quote && (
+                  <blockquote className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                    {VERIFIED_RESULT.quote}
+                  </blockquote>
+                )}
+                <figcaption className="text-xs text-neutral-500 dark:text-neutral-400">
+                  {VERIFIED_RESULT.store}
+                </figcaption>
+              </figure>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleConnectShopify}
+                className="group inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 text-sm font-semibold bg-[#00874E] hover:bg-[#006F40] text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>Join the free beta</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </button>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateLegal('/contact');
+                }}
+                className="text-sm font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4"
+              >
+                Talk to us
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing (display only; no billing behind it yet) */}
+        <section
+          id="pricing"
+          aria-labelledby="pricing-heading"
+          className="border-t border-neutral-200 dark:border-neutral-800"
+        >
+          <div className="max-w-5xl mx-auto px-6 py-16 space-y-8">
+            <div className="max-w-2xl space-y-3">
+              <h2
+                id="pricing-heading"
+                className="text-2xl lg:text-3xl font-bold font-display tracking-tight"
+              >
+                Simple pricing. Free while we are in beta.
+              </h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Every feature is free during the beta, and no card is needed. These are the plans we plan to offer after the beta. Nothing is charged during the beta.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {PRICING_PLANS.map((plan) => (
+                <div
+                  key={plan.name}
+                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] p-6 flex flex-col gap-4"
+                >
+                  <div className="space-y-1">
+                    <h3 className="text-base font-semibold text-[#09090B] dark:text-white">
+                      {plan.name}
+                    </h3>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-3xl font-bold font-display tabular-nums">
+                        {plan.price}
+                      </span>
+                      <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                        {plan.period}
+                      </span>
+                    </div>
+                    <p className="text-sm text-neutral-600 dark:text-neutral-300">{plan.orders}</p>
+                  </div>
+                  <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#00874E] dark:text-emerald-400" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Building on RTOIQ?{' '}
+              <a
+                href="/developers"
+                className="font-semibold text-[#00874E] dark:text-emerald-400 hover:underline underline-offset-4"
+              >
+                See the developer page
+              </a>
+              .
+            </p>
           </div>
         </section>
 
@@ -578,6 +749,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               className="hover:text-black dark:hover:text-white underline underline-offset-4 whitespace-nowrap"
             >
               RTO Guides
+            </a>
+            <a
+              href="/developers"
+              className="hover:text-black dark:hover:text-white underline underline-offset-4 whitespace-nowrap"
+            >
+              Developers
             </a>
             {onOpenLegal && (
               <button

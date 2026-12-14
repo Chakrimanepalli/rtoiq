@@ -159,6 +159,15 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
                     {metrics.preventedRtoOrdersCount.toLocaleString()}
                   </span>{' '}
                   RTO orders avoided
+                  {metrics.preventedReturnOrdersCount > 0 ? (
+                    <>
+                      {' '}·{' '}
+                      <span className="text-[#16A34A] dark:text-emerald-400 font-semibold">
+                        {metrics.preventedReturnOrdersCount.toLocaleString()}
+                      </span>{' '}
+                      returns
+                    </>
+                  ) : null}
                 </div>
               </div>
 

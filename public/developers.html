@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RTOIQ for Developers: COD Risk API and Webhooks</title>
+    <meta name="description" content="Call the RTOIQ pre-dispatch risk API from your checkout or OMS, and send signed Shopify, WooCommerce, Shiprocket and Delhivery webhooks into an isolated workspace." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://www.rtoiq.com/developers" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:site_name" content="RTOIQ" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://www.rtoiq.com/developers" />
+    <meta property="og:title" content="RTOIQ for Developers: COD Risk API and Webhooks" />
+    <meta property="og:description" content="Call the RTOIQ pre-dispatch risk API from your checkout or OMS, and send signed Shopify, WooCommerce, Shiprocket and Delhivery webhooks into an isolated workspace." />
+    <meta property="og:image" content="https://www.rtoiq.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0D1821" />
+    <style>*{box-sizing:border-box}
+body{margin:0;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:#0F172A;background:#FAFAFA;line-height:1.7}
+a{color:#00874E}
+header,footer{border-bottom:1px solid #E5E5E5;background:#fff}
+footer{border-top:1px solid #E5E5E5;border-bottom:0;margin-top:48px}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.bar{display:flex;justify-content:space-between;align-items:center;height:60px}
+.brand{font-weight:700;font-size:18px;color:#09090B;text-decoration:none}
+.btn{display:inline-block;background:#00874E;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px}
+.btn:hover{background:#006F40}
+nav.crumbs{font-size:13px;color:#525252;margin:28px 0 8px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:8px 0 12px}
+h2{font-size:22px;margin:36px 0 8px}
+h3{font-size:18px;margin:24px 0 6px}
+.meta{font-size:13px;color:#737373}
+.intro{font-size:18px;color:#404040}
+.cta{margin:40px 0;padding:24px;border:1px solid #E5E5E5;border-radius:12px;background:#fff}
+.related a{display:block;margin:6px 0}
+.cards a{display:block;padding:18px;margin:12px 0;border:1px solid #E5E5E5;border-radius:12px;background:#fff;text-decoration:none;color:#0F172A}
+.cards a strong{display:block;color:#00874E;margin-bottom:4px}
+footer p{font-size:13px;color:#737373}
+@media (prefers-color-scheme:dark){body{background:#09090B;color:#FAFAFA}header,footer,.cta,.cards a{background:#111113;border-color:#262626}.brand,.cards a{color:#FAFAFA}.intro{color:#D4D4D4}nav.crumbs,.meta,footer p{color:#A3A3A3}}</style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"RTOIQ for developers: COD risk API and webhooks","description":"Call the RTOIQ pre-dispatch risk API from your checkout or OMS, and send signed Shopify, WooCommerce, Shiprocket and Delhivery webhooks into an isolated workspace.","datePublished":"2026-12-14","dateModified":"2026-12-14","inLanguage":"en-IN","mainEntityOfPage":"https://www.rtoiq.com/developers","author":{"@type":"Organization","name":"RTOIQ","url":"https://www.rtoiq.com/"},"publisher":{"@type":"Organization","name":"RTOIQ","url":"https://www.rtoiq.com/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.rtoiq.com/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://www.rtoiq.com/guides"},{"@type":"ListItem","position":3,"name":"RTOIQ for developers: COD risk API and webhooks","item":"https://www.rtoiq.com/developers"}]}</script>
+  </head>
+  <body>
+    <header><div class="wrap bar"><a class="brand" href="/">RTOIQ</a><a class="btn" href="/">Try RTOIQ free</a></div></header>
+    <main class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/guides">Guides</a> › RTOIQ for developers: COD risk API and webhooks</nav>
+      <article>
+      <h1>RTOIQ for developers: COD risk API and webhooks</h1>
+      <p class="meta">Updated <time datetime="2026-12-14">2026-12-14</time> · RTOIQ</p>
+      <p class="intro">Most sellers use RTOIQ from the workspace: upload an order CSV or connect a store and download confirmation lists. If you run your own checkout or order system, you can also ask RTOIQ for a decision on each COD order before dispatch, and stream order and courier events in with webhooks.</p>
+      <h2>Pre-dispatch risk check</h2>
+      <p>Send POST /api/risk/check with a scoped workspace API key in the X-Tenant-Api-Key header (a signed-in session token also works). The body takes the order fields you have: orderId, customerId, phone, address, pincode, paymentMode and orderValue.</p>
+      <p>The response contains a decision you can act on before the parcel leaves:</p>
+      <ul><li>ALLOW_COD: ship as cash on delivery.</li><li>VERIFY_WHATSAPP: confirm the order with the buyer first.</li><li>REQUIRE_PREPAID: ask the buyer to pay by UPI or card before dispatch.</li></ul>
+      <p>Every decision comes with plain-language reasons, such as past RTOs on the same phone number or a high-RTO pincode. Create and revoke API keys from the workspace connector settings after signing in.</p>
+      <h2>Store and courier webhooks</h2>
+      <p>Each workspace gets its own webhook URLs, shown in the workspace connector settings:</p>
+      <ul><li>Shopify orders: /api/webhooks/t/&lt;workspace-slug&gt;/shopify/orders</li><li>WooCommerce orders: /api/webhooks/t/&lt;workspace-slug&gt;/woocommerce/orders</li><li>Shiprocket NDR: /api/webhooks/t/&lt;workspace-slug&gt;/shiprocket/ndr</li><li>Delhivery NDR: /api/webhooks/t/&lt;workspace-slug&gt;/delhivery/ndr</li></ul>
+      <p>Incoming events are checked against the HMAC signature from the sending platform using the shared secret you save for that connector. Unsigned or wrongly signed events are rejected.</p>
+      <h2>Limits during the beta</h2>
+      <p>RTOIQ is free during the beta, with fair-use rate limits on the API and webhooks. During the beta, please test with sample or anonymised order data, as set out in the Terms and Privacy Policy.</p>
+      </article>
+      <div class="cta"><h2 style="margin-top:0">Check your COD orders for RTO risk</h2><p>Upload an order CSV or try the sample data. RTOIQ flags repeat returners, shared phone numbers and high-RTO pincodes before you ship.</p><a class="btn" href="/">Open the free workspace</a></div>
+      <section class="related"><h2>More RTO guides</h2><a href="/reduce-rto">How to reduce RTO on COD orders: 9 checks before dispatch</a><a href="/what-is-rto">What is RTO in e-commerce? Meaning, causes and cost</a><a href="/shopify-rto">How to reduce RTO on Shopify: a COD verification guide</a><a href="/woocommerce-rto">How to reduce RTO on WooCommerce stores</a></section>
+    </main>
+    <footer><div class="wrap"><p><a href="/">RTOIQ</a> · <a href="/guides">RTO guides</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/contact">Contact</a></p></div></footer>
+  </body>
+</html>

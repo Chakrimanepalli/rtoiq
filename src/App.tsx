@@ -493,14 +493,15 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    if (!hasCustomLocalDataset) return;
+    // Only warn when the workspace holds the seller's own data, not the untouched sample.
+    if (!hasCustomLocalDataset || isDemoDatasetOnly) return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasCustomLocalDataset]);
+  }, [hasCustomLocalDataset, isDemoDatasetOnly]);
 
   useEffect(() => {
     if (!auth) {
@@ -3856,6 +3857,10 @@ export default function App() {
           onEnterWorkspace={() => {
             enterOpenWorkspace();
           }}
+          onConnectShopify={() => {
+            enterOpenWorkspace();
+            openConnectorsIfAllowed();
+          }}
           onOpenLegal={(tab) => setLegalModalTab(tab)}
           onNavigateLegal={navigateLegalRoute}
         />
@@ -4752,7 +4757,17 @@ export default function App() {
                     <span className="font-semibold text-amber-600 dark:text-amber-400">
                       {biMarketPulse.preventedRtoOrdersCount}
                     </span>{' '}
-                    COD RTO orders avoidable
+                    RTO orders avoidable
+                    {biMarketPulse.preventedReturnOrdersCount > 0 ? (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <span className="font-semibold text-amber-600 dark:text-amber-400">
+                          {biMarketPulse.preventedReturnOrdersCount}
+                        </span>{' '}
+                        returns
+                      </>
+                    ) : null}
                   </div>
                 </div>
               </section>
