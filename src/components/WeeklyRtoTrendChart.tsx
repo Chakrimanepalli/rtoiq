@@ -154,17 +154,17 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
-    const height = 230;
+    const height = 300;
     const margin = { top: 16, right: 16, bottom: 28, left: 40 };
     const innerWidth = Math.max(width - margin.left - margin.right, 240);
     const innerHeight = height - margin.top - margin.bottom;
 
     const isDark = theme === 'dark';
-    const gridColor = isDark ? '#262626' : '#E5E4DF';
-    const axisTextColor = isDark ? '#737373' : '#78716C';
+    const gridColor = isDark ? '#27272A' : '#E4E4E7';
+    const axisTextColor = isDark ? '#737373' : '#71717A';
     const lineColor = isDark ? '#E5E5E5' : '#171717';
     const thresholdColor = isDark ? '#D97706' : '#B45309';
-    const breachColor = isDark ? '#EF4444' : '#C83E2B';
+    const breachColor = isDark ? '#F97066' : '#B42318';
 
     const g = svg
       .attr('viewBox', `0 0 ${width} ${height}`)
@@ -291,7 +291,7 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
       .attr('fill', (d) =>
         d.rtoRatePct >= rtoAlertThreshold ? breachColor : lineColor
       )
-      .attr('stroke', isDark ? '#121417' : '#FFFFFF')
+      .attr('stroke', isDark ? '#111113' : '#FFFFFF')
       .attr('stroke-width', 1.5);
 
     pointGroups
@@ -317,12 +317,12 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
   }, [weeklyData, viewMode]);
 
   return (
-    <section className="bg-white dark:bg-[#121417] border border-neutral-200 dark:border-neutral-800">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800">
+    <section className="bg-white dark:bg-[#111113] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 border-b border-neutral-200 dark:border-neutral-800">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-              Weekly RTO % ({rangeWindow === 'full' ? 'All Dates' : 'Last 12 Weeks'})
+            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+              Weekly RTO % ({rangeWindow === 'full' ? 'All dates' : 'Last 12 weeks'})
             </h2>
             <span className="text-xs font-mono text-neutral-500">
               {dateRangeSummary}
@@ -344,7 +344,7 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] p-0.5">
+          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 p-0.5">
             <button
               type="button"
               onClick={() => setRangeWindow('full')}
@@ -354,7 +354,7 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
-              All Dates
+              All dates
             </button>
             <button
               type="button"
@@ -365,11 +365,11 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
-              Last 12 Weeks
+              Last 12 weeks
             </button>
           </div>
 
-          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] p-0.5">
+          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('all')}
@@ -379,7 +379,7 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
-              All Orders
+              All orders
             </button>
             <button
               type="button"
@@ -390,7 +390,7 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
-              COD Only
+              COD only
             </button>
           </div>
         </div>
@@ -402,13 +402,13 @@ export const WeeklyRtoTrendChart: React.FC<Props> = ({
         className="px-4 py-3 w-full overflow-hidden"
       >
         {weeklyData.length === 0 ? (
-          <div className="h-[230px] flex items-center justify-center text-xs text-neutral-500">
+          <div className="h-[300px] flex items-center justify-center text-xs text-neutral-500">
             Upload a CSV or add orders to view the weekly RTO trend.
           </div>
         ) : (
           <svg
             ref={svgRef}
-            className="w-full h-[230px] select-none overflow-visible"
+            className="w-full h-[300px] select-none overflow-visible"
             role="img"
             aria-label="Weekly RTO rate trend over the dataset date range"
           />

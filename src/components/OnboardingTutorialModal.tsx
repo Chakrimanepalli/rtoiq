@@ -103,7 +103,7 @@ export const OnboardingTutorialModal: React.FC<OnboardingTutorialModalProps> = (
         {
           icon: Plus,
           title: 'Excel Paste & Order Ledger',
-          location: 'Add / Paste Orders · Orders Tab',
+          location: 'Add / paste orders · Orders tab',
           description:
             'Paste tab-separated spreadsheet rows, log urgent single orders manually, or inspect and remove individual records anytime.',
         },
@@ -343,7 +343,7 @@ export const OnboardingTutorialModal: React.FC<OnboardingTutorialModalProps> = (
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-neutral-900 dark:text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add / Paste Orders</span>
+                  <span>Add / paste orders</span>
                 </button>
               </div>
               <button

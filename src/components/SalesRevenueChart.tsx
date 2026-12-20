@@ -184,11 +184,11 @@ export const SalesRevenueChart: React.FC<Props> = ({
     const isDark = theme === 'dark';
     const gridStroke = isDark ? '#27272A' : '#E4E4E7';
     const axisColor = isDark ? '#A1A1AA' : '#52525B';
-    const netColor = isDark ? '#22C55E' : '#16A34A';
-    const rtoColor = isDark ? '#F59E0B' : '#D97706';
-    const returnColor = isDark ? '#EF4444' : '#EF4444';
-    const prepaidColor = isDark ? '#60A5FA' : '#2563EB';
-    const codColor = isDark ? '#F59E0B' : '#D97706';
+    const netColor = isDark ? '#3CC285' : '#00874E';
+    const rtoColor = isDark ? '#F97066' : '#B42318';
+    const returnColor = isDark ? '#7A2E27' : '#F4A99E';
+    const prepaidColor = isDark ? '#A1A1AA' : '#52525B';
+    const codColor = isDark ? '#52525B' : '#A1A1AA';
 
     const g = svg
       .attr('viewBox', `0 0 ${width} ${height}`)
@@ -286,7 +286,7 @@ export const SalesRevenueChart: React.FC<Props> = ({
     const bw = Math.max(4, x.bandwidth());
 
     if (viewMode === 'realization') {
-      // Base: Net Realized Revenue (#16A34A)
+      // Base: Net Realized Revenue (accent)
       barGroups
         .append('rect')
         .attr('x', 0)
@@ -296,7 +296,7 @@ export const SalesRevenueChart: React.FC<Props> = ({
         .attr('height', (d) => Math.max(0, innerH - y(d.netRevenue)))
         .attr('fill', netColor);
 
-      // Middle: Return/Refund Loss (#EF4444)
+      // Middle: Return/Refund Loss (soft red)
       barGroups
         .append('rect')
         .attr('x', 0)
@@ -386,26 +386,26 @@ export const SalesRevenueChart: React.FC<Props> = ({
             {viewMode === 'realization' ? (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
-                  Delivered Sales
+                  <span className="w-2 h-2 rounded-full bg-accent" />
+                  Delivered sales
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
+                  <span className="w-2 h-2 rounded-full bg-[#F4A99E] dark:bg-[#7A2E27]" />
                   Returns
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <span className="w-2 h-2 rounded-full bg-bad" />
                   RTO
                 </span>
               </>
             ) : (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />
+                  <span className="w-2 h-2 rounded-full bg-[#52525B] dark:bg-[#A1A1AA]" />
                   {prepaidLabel}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <span className="w-2 h-2 rounded-full bg-[#A1A1AA] dark:bg-[#52525B]" />
                   COD
                 </span>
               </>
@@ -413,11 +413,11 @@ export const SalesRevenueChart: React.FC<Props> = ({
             {hoveredBucket && (
               <span className="font-mono text-black dark:text-white">
                 · {hoveredBucket.label}: Delivered{' '}
-                <span className="text-[#16A34A] dark:text-emerald-400 font-semibold">
+                <span className="text-good font-semibold">
                   {formatCurrency(hoveredBucket.netRevenue)}
                 </span>{' '}
                 / Total{' '}
-                <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                <span className="text-black dark:text-white font-semibold">
                   {formatCurrency(hoveredBucket.grossRevenue)}
                 </span>
               </span>
@@ -436,7 +436,7 @@ export const SalesRevenueChart: React.FC<Props> = ({
                   : 'text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white'
               }`}
             >
-              Delivered vs Returns
+              Delivered vs returns
             </button>
             <button
               type="button"

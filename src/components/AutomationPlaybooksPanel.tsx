@@ -55,13 +55,13 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-black dark:text-white" />
               <h3 className="text-sm font-semibold text-black dark:text-white">
-                Automated Risk Playbooks
+                Automated risk playbooks
               </h3>
               {!playbooksAllowed && (
                 <button
                   type="button"
                   onClick={triggerMaxUpgrade}
-                  className="text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-400 underline cursor-pointer"
+                  className="text-[11px] font-mono font-semibold text-warn underline cursor-pointer"
                 >
                   Max
                 </button>
@@ -77,7 +77,7 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
           {/* Playbook 1: High-Value COD Verification */}
           <div className="py-3 space-y-2">
             <div className="flex items-start justify-between gap-3">
-              <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+              <label className="flex items-start gap-3 text-xs cursor-pointer">
                 <input
                   type="checkbox"
                   disabled={!canEditRules}
@@ -89,21 +89,21 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
                 />
                 <span>
                   <span className="font-semibold text-black dark:text-white block">
-                    High-Value COD WhatsApp Verification
+                    High-value COD WhatsApp verification
                   </span>
                   <span className="text-neutral-500 dark:text-neutral-400">
                     Require confirmation for COD orders above cutoff from medium/high-risk buyers.
                   </span>
                 </span>
               </label>
-              <span className="font-mono tabular-nums text-[11px] text-amber-600 dark:text-amber-400 shrink-0">
+              <span className="font-mono tabular-nums text-[11px] text-warn shrink-0">
                 {impact.highCodOrdersCount.toLocaleString()} orders
               </span>
             </div>
 
             <div className="pl-6 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-neutral-500 dark:text-neutral-400">COD Cutoff:</span>
+                <span className="text-neutral-500 dark:text-neutral-400">COD cutoff:</span>
                 <input
                   type="number"
                   min={0}
@@ -128,7 +128,7 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
 
           {/* Playbook 2: Identity Ring Hold */}
           <div className="py-3 flex items-start justify-between gap-3">
-            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+            <label className="flex items-start gap-3 text-xs cursor-pointer">
               <input
                 type="checkbox"
                 disabled={!canEditRules}
@@ -140,7 +140,7 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
               />
               <span>
                 <span className="font-semibold text-black dark:text-white block">
-                  Prepaid-Only on Identity Ring Accounts
+                  Prepaid only on identity ring accounts
                 </span>
                 <span className="text-neutral-500 dark:text-neutral-400">
                   Restrict COD whenever phone/address links to a return ring or score ≥{' '}
@@ -148,14 +148,14 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
                 </span>
               </span>
             </label>
-            <span className="font-mono tabular-nums text-[11px] text-[#EF4444] dark:text-red-400 shrink-0">
+            <span className="font-mono tabular-nums text-[11px] text-bad shrink-0">
               {impact.ringCustomersCount.toLocaleString()} linked
             </span>
           </div>
 
           {/* Playbook 3: Zone RTO Guardrail */}
           <div className="py-3 flex items-start justify-between gap-3">
-            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+            <label className="flex items-start gap-3 text-xs cursor-pointer">
               <input
                 type="checkbox"
                 disabled={!canEditRules}
@@ -174,14 +174,14 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
                 </span>
               </span>
             </label>
-            <span className="font-mono tabular-nums text-[11px] text-[#16A34A] dark:text-emerald-400 shrink-0">
+            <span className="font-mono tabular-nums text-[11px] text-good shrink-0">
               {impact.blockedZonesCount.toLocaleString()} zones
             </span>
           </div>
 
           {/* Playbook 4: Auto Email on Surge */}
           <div className="pt-3 flex items-start justify-between gap-3">
-            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+            <label className="flex items-start gap-3 text-xs cursor-pointer">
               <input
                 type="checkbox"
                 disabled={!canEditRules}
@@ -193,7 +193,7 @@ export const AutomationPlaybooksPanel: React.FC<AutomationPlaybooksPanelProps> =
               />
               <span>
                 <span className="font-semibold text-black dark:text-white block">
-                  Dispatch Email on Live RTO / Ring Surge
+                  Dispatch email on live RTO / ring surge
                 </span>
                 <span className="text-neutral-500 dark:text-neutral-400">
                   Notify opted-in operators automatically when an import or webhook triggers a high alert.

@@ -270,21 +270,21 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
       {/* Panel Header */}
       <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white font-display">
-            Add Orders or Upload CSV
+          <h2 className="text-sm font-semibold text-neutral-900 dark:text-white font-display">
+            Add orders or upload CSV
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Enter single orders, paste Excel rows, or upload a CSV file up to 9,999,999 rows to update your store dashboard.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11161F] p-0.5 text-xs">
+          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] p-0.5 text-xs">
             {(
               [
-                { id: 'single', label: 'Single Order' },
-                { id: 'sheet', label: 'Paste Excel Rows' },
-                { id: 'upload', label: 'Upload CSV File' },
+                { id: 'single', label: 'Single order' },
+                { id: 'sheet', label: 'Paste Excel rows' },
+                { id: 'upload', label: 'Upload CSV file' },
               ] as const
             ).map((tab) => (
               <button
@@ -297,8 +297,8 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                 }}
                 className={`px-3 py-1.5 font-medium cursor-pointer whitespace-nowrap transition-colors min-h-[36px] ${
                   mode === tab.id
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -311,7 +311,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
               type="button"
               onClick={onClose}
               aria-label="Close order intake studio"
-              className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              className="p-2 text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -350,7 +350,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
         <form onSubmit={handleSubmitSingle} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Order ID
               </label>
               <input
@@ -358,25 +358,25 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                 required
                 value={singleForm.orderId}
                 onChange={(e) => setSingleForm({ ...singleForm, orderId: e.target.value })}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Order Date
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                Order date
               </label>
               <input
                 type="date"
                 required
                 value={singleForm.orderDate}
                 onChange={(e) => setSingleForm({ ...singleForm, orderDate: e.target.value })}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Customer ID
               </label>
               <input
@@ -384,25 +384,25 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                 required
                 value={singleForm.customerId}
                 onChange={(e) => setSingleForm({ ...singleForm, customerId: e.target.value })}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Phone Number
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                Phone number
               </label>
               <input
                 type="text"
                 value={singleForm.phone}
                 onChange={(e) => setSingleForm({ ...singleForm, phone: e.target.value })}
                 placeholder="10-digit mobile"
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 {postalLabel} (6 digits)
               </label>
               <input
@@ -410,27 +410,27 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                 required
                 value={singleForm.pincode}
                 onChange={(e) => setSingleForm({ ...singleForm, pincode: e.target.value })}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div className="lg:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Shipping Street Address
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                Shipping street address
               </label>
               <input
                 type="text"
                 value={singleForm.address}
                 onChange={(e) => setSingleForm({ ...singleForm, address: e.target.value })}
                 placeholder="Street, sector, city"
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Order Value ({currencyCode} {currencySymbol.trim()})
               </label>
               <input
@@ -440,32 +440,32 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                 step="any"
                 value={singleForm.orderValue}
                 onChange={(e) => setSingleForm({ ...singleForm, orderValue: e.target.value })}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Payment Mode
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                Payment mode
               </label>
               <select
                 value={singleForm.paymentMode}
                 onChange={(e) => setSingleForm({ ...singleForm, paymentMode: e.target.value })}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-medium text-slate-900 dark:text-white cursor-pointer"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-medium text-neutral-900 dark:text-white cursor-pointer"
               >
-                <option value="PREPAID">PREPAID (UPI / Card)</option>
-                <option value="COD">COD (Cash on Delivery)</option>
+                <option value="PREPAID">Prepaid (UPI or card)</option>
+                <option value="COD">COD (cash on delivery)</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Order Status
+              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+                Order status
               </label>
               <select
                 value={singleForm.orderStatus}
                 onChange={(e) => handleSingleStatusChange(e.target.value)}
-                className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-medium text-slate-900 dark:text-white cursor-pointer"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-medium text-neutral-900 dark:text-white cursor-pointer"
               >
                 <option value="Delivered">Delivered</option>
                 <option value="Returned">Returned</option>
@@ -475,28 +475,28 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-neutral-200 dark:border-neutral-800">
             <div className="flex flex-wrap items-center gap-4 text-xs">
-              <label className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-300 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-neutral-700 dark:text-neutral-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={singleForm.returnFlag}
                   onChange={(e) =>
                     setSingleForm({ ...singleForm, returnFlag: e.target.checked })
                   }
-                  className="accent-slate-900 dark:accent-slate-100"
+                  className="accent-neutral-900 dark:accent-neutral-100"
                 />
                 <span>Returned by customer</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-300 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-neutral-700 dark:text-neutral-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={singleForm.refundFlag}
                   onChange={(e) =>
                     setSingleForm({ ...singleForm, refundFlag: e.target.checked })
                   }
-                  className="accent-slate-900 dark:accent-slate-100"
+                  className="accent-neutral-900 dark:accent-neutral-100"
                 />
                 <span>Refund issued</span>
               </label>
@@ -508,7 +508,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                   onChange={(e) =>
                     setSingleForm({ ...singleForm, returnReason: e.target.value })
                   }
-                  className="border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-2.5 py-1 text-xs text-slate-900 dark:text-white"
+                  className="border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-1 text-xs text-neutral-900 dark:text-white"
                 >
                   {RETURN_REASONS.map((reason) => (
                     <option key={reason} value={reason}>
@@ -521,10 +521,10 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
 
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Order to Sales Dashboard</span>
+              <span>Add order to sales dashboard</span>
             </button>
           </div>
         </form>
@@ -534,35 +534,35 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
       {mode === 'sheet' && (
         <div className="p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <span className="text-slate-600 dark:text-slate-400">
+            <span className="text-neutral-600 dark:text-neutral-400">
               Type orders directly in the grid below, or paste CSV / Excel rows into the quick-paste box.
             </span>
             <button
               type="button"
               onClick={handleAddGridRow}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium border border-slate-300 dark:border-slate-700 hover:border-slate-900 dark:hover:border-slate-300 text-slate-900 dark:text-white cursor-pointer whitespace-nowrap self-start"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium border border-neutral-300 dark:border-neutral-700 hover:border-neutral-900 dark:hover:border-neutral-300 text-neutral-900 dark:text-white cursor-pointer whitespace-nowrap self-start"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Another Row</span>
+              <span>Add another row</span>
             </button>
           </div>
 
-          <div className="border border-slate-200 dark:border-slate-800 overflow-x-auto">
+          <div className="border border-neutral-200 dark:border-neutral-800 overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F17] text-slate-500">
+                <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#0B0F17] text-neutral-500">
                   <th className="py-2 px-2.5 font-medium">Order ID</th>
                   <th className="py-2 px-2.5 font-medium">Date</th>
                   <th className="py-2 px-2.5 font-medium">Buyer ID</th>
                   <th className="py-2 px-2.5 font-medium">Phone</th>
                   <th className="py-2 px-2.5 font-medium">{postalLabel}</th>
-                  <th className="py-2 px-2.5 font-medium">Pay Mode</th>
+                  <th className="py-2 px-2.5 font-medium">Pay mode</th>
                   <th className="py-2 px-2.5 font-medium">Value ({currencyCode})</th>
                   <th className="py-2 px-2.5 font-medium">Status</th>
                   <th className="py-2 px-2.5 font-medium text-right">Remove</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
                 {gridRows.map((row, idx) => (
                   <tr key={row.id}>
                     <td className="p-1.5">
@@ -574,7 +574,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           next[idx] = { ...row, orderId: e.target.value };
                           setGridRows(next);
                         }}
-                        className="w-24 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
+                        className="w-24 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
                       />
                     </td>
                     <td className="p-1.5">
@@ -586,7 +586,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           next[idx] = { ...row, orderDate: e.target.value };
                           setGridRows(next);
                         }}
-                        className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
+                        className="border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
                       />
                     </td>
                     <td className="p-1.5">
@@ -598,7 +598,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           next[idx] = { ...row, customerId: e.target.value };
                           setGridRows(next);
                         }}
-                        className="w-24 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
+                        className="w-24 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
                       />
                     </td>
                     <td className="p-1.5">
@@ -610,7 +610,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           next[idx] = { ...row, phone: e.target.value };
                           setGridRows(next);
                         }}
-                        className="w-28 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
+                        className="w-28 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
                       />
                     </td>
                     <td className="p-1.5">
@@ -622,7 +622,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           next[idx] = { ...row, pincode: e.target.value };
                           setGridRows(next);
                         }}
-                        className="w-20 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
+                        className="w-20 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono"
                       />
                     </td>
                     <td className="p-1.5">
@@ -636,7 +636,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           };
                           setGridRows(next);
                         }}
-                        className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1"
+                        className="border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1"
                       >
                         <option value="PREPAID">PREPAID</option>
                         <option value="COD">COD</option>
@@ -652,7 +652,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           next[idx] = { ...row, orderValue: e.target.value };
                           setGridRows(next);
                         }}
-                        className="w-24 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono text-right"
+                        className="w-24 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1 font-mono text-right"
                       />
                     </td>
                     <td className="p-1.5">
@@ -666,7 +666,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                           };
                           setGridRows(next);
                         }}
-                        className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B0F17] px-2 py-1"
+                        className="border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0F17] px-2 py-1"
                       >
                         <option value="Delivered">Delivered</option>
                         <option value="Returned">Returned</option>
@@ -680,7 +680,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                         disabled={gridRows.length <= 1}
                         onClick={() => setGridRows((prev) => prev.filter((x) => x.id !== row.id))}
                         aria-label="Remove row"
-                        className="p-1 text-slate-400 hover:text-red-600 disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-neutral-400 hover:text-red-600 disabled:opacity-30 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -692,7 +692,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
               Or paste raw CSV, Excel, or Google Sheets lines directly (optional; overrides the grid above when filled)
             </label>
             <textarea
@@ -700,7 +700,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
               value={pasteBoxText}
               onChange={(e) => setPasteBoxText(e.target.value)}
               placeholder="ORD0101,2026-11-16,CUST10,9876543210,12 MG Road,560001,PREPAID,1999,Delivered,no,no,"
-              className="w-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-slate-900"
+              className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-3 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900"
             />
           </div>
 
@@ -708,7 +708,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleSubmitSheetAndPaste}
-              className="px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white cursor-pointer whitespace-nowrap min-h-[40px]"
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white cursor-pointer whitespace-nowrap min-h-[40px]"
             >
               Add {pasteBoxText.trim() ? 'Pasted Orders' : `${gridRows.length} Order Row(s)`} to Sales Dashboard
             </button>
@@ -734,18 +734,18 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
             }}
             className={`border border-dashed p-8 text-center transition-colors cursor-pointer ${
               isDragging
-                ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-900/60'
-                : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#0B0F17]/60 hover:border-slate-500'
+                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-900/60'
+                : 'border-neutral-300 dark:border-neutral-700 bg-neutral-50/70 dark:bg-[#0B0F17]/60 hover:border-neutral-500'
             }`}
           >
             <div className="flex flex-col items-center gap-2">
-              <div className="w-10 h-10 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#11161F] flex items-center justify-center">
-                <Upload className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+              <div className="w-10 h-10 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#111113] flex items-center justify-center">
+                <Upload className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
               </div>
-              <div className="text-sm font-semibold text-slate-900 dark:text-white font-display">
+              <div className="text-sm font-semibold text-neutral-900 dark:text-white font-display">
                 Drop your Shopify, WooCommerce, or Custom Orders CSV here
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-lg">
                 Supports up to 9,999,999 rows per upload. Validated locally in your browser (deduplication, date format selection, currency cleaning, and unknown status mapping before applying).
               </p>
               <button
@@ -754,9 +754,9 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                   e.stopPropagation();
                   onTriggerFileUpload();
                 }}
-                className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-950 cursor-pointer"
+                className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-950 cursor-pointer"
               >
-                Choose CSV File from Computer
+                Choose CSV file from computer
               </button>
             </div>
           </div>
@@ -773,7 +773,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-lg border border-emerald-600/40 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 cursor-pointer whitespace-nowrap"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
-                  <span>Try Messy CSV Auto-Clean Demo</span>
+                  <span>Try messy CSV auto-clean demo</span>
                 </button>
               )}
               <button
@@ -782,14 +782,14 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] text-neutral-900 dark:text-white hover:border-neutral-900 dark:hover:border-white cursor-pointer whitespace-nowrap"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Download Sample CSV</span>
+                <span>Download sample CSV</span>
               </button>
               <button
                 type="button"
                 onClick={onLoad10kBenchmark}
                 className="px-3 py-1.5 font-medium rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] text-neutral-900 dark:text-white hover:border-neutral-900 dark:hover:border-white cursor-pointer whitespace-nowrap"
               >
-                Load 10,000-Order Dataset
+                Load 10,000-order dataset
               </button>
             </div>
           </div>
