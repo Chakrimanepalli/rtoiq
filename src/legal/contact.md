@@ -1,25 +1,21 @@
-<!-- REQUIRES LEGAL REVIEW -->
-# Contact, Privacy & Security Escalation
+# Contact and Grievances
 
-**Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://www.rtoiq.com`)
-**Operator:** Independent Product Operator of RTOIQ (free public test release)
-**Legal Review Status:** Public-test draft pending qualified legal counsel review.
+**Effective:** {{EFFECTIVE_DATE}} · **Version:** {{VERSION}}
 
-Use the contacts below for support, data privacy/erasure requests, and vulnerability reports during public testing of `rtoiq.com`.
+RTOIQ is run by {{OPERATOR}}. We do not take phone calls; please write to us.
 
-## 1. General & Technical Support
+## Support
 
-- **Support Email:** `support@rtoiq.com`
-- **Target Response:** Best-effort during business hours (Monday–Friday, IST). No contractual SLA applies during the free public test phase.
+For help with your account, plans or billing: {{SUPPORT_EMAIL}}. We reply on working days (Monday to Friday, Indian time).
 
-## 2. Privacy & Data Erasure Requests (DPDP / GDPR)
+## Privacy and grievances
 
-- **Privacy Contact:** `privacy@rtoiq.com`
-- **Self-Service Tools:** Signed-in operators can export data anytime via `GET /api/account/export` or request deletion via `DELETE /api/account` inside Account settings.
-- **Target Handling:** Good-faith acknowledgement and resolution as promptly as practical under applicable statutory timelines.
+For questions about your data, requests to correct or delete it, or a complaint about how we handle personal data: {{PRIVACY_EMAIL}}.
 
-## 3. Security & Vulnerability Reports
+Signed-in users can also export their data or delete their account from Settings at any time. If you are a buyer of a store that uses RTOIQ, please contact that store first; we will help it answer you.
 
-- **Security Contact:** `security@rtoiq.com`
-- **Advisory File:** `/.well-known/security.txt`
+If you are not satisfied with our answer, you can complain to the Data Protection Board of India.
+
+## Security
+
+To report a security problem: {{SECURITY_EMAIL}}. See the [Security page](/security) for how to report it. Our machine-readable contact file is at /.well-known/security.txt.

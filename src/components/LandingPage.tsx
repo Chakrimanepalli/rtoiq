@@ -12,6 +12,7 @@ import { RtoiqLogo } from './RtoiqLogo';
 import { LEGAL_ROUTES, type LegalRouteSlug } from '../legal/constants';
 import type { LegalTab } from './LegalComplianceModal';
 import { buildFaqJsonLd, LANDING_FAQ } from '../seo/faq';
+import { PLAN_CATALOG, PLAN_ORDER, type PlanTier } from '../utils/plans';
 
 interface LandingPageProps {
   theme: 'light' | 'dark';
@@ -148,31 +149,28 @@ interface PricingPlan {
   features: string[];
 }
 
-// Display only: there is no billing or plan enforcement behind these yet.
-// Everything is free while RTOIQ is in beta.
-const PRICING_PLANS: PricingPlan[] = [
-  {
-    name: 'Free',
-    price: '₹0',
-    period: 'forever',
-    orders: 'Up to 300 COD orders a month',
-    features: ['CSV upload and export', 'Risk reasons for every order', 'Pincode COD blocklist'],
-  },
-  {
-    name: 'Starter',
-    price: '₹999',
-    period: 'a month',
-    orders: 'Up to 2,000 orders a month',
-    features: ['Everything in Free', 'Shopify order sync', 'WhatsApp confirmation lists'],
-  },
-  {
-    name: 'Growth',
-    price: '₹2,499',
-    period: 'a month',
-    orders: 'Up to 10,000 orders a month',
-    features: ['Everything in Starter', 'Risk API and webhooks', 'Team logins', '₹0.25 per order above 10,000'],
-  },
-];
+// Built from the same plan catalog the billing code charges from, so the
+// homepage can never show a different price. Everything is free while RTOIQ is in beta.
+const formatOrders = (n: number | null) =>
+  n === null ? 'Unlimited orders' : `Up to ${n.toLocaleString('en-IN')} orders a month`;
+
+const PLAN_FEATURES: Record<PlanTier, string[]> = {
+  FREE: ['1 store, 1 login', 'CSV upload and export', 'Risk reasons for every order'],
+  PRO: ['Everything in Free', '5 stores, 5 team logins', 'Live Shopify and courier sync', 'Email alerts and backups'],
+  BUSINESS: ['Everything in Pro', '15 stores, 20 team logins', 'Checkout COD risk API', 'Automated risk rules'],
+  ENTERPRISE: ['Everything in Business', 'Unlimited stores and logins', 'Two-step sign-in for your whole team', 'Longer data history'],
+};
+
+const PRICING_PLANS: PricingPlan[] = PLAN_ORDER.map((id) => {
+  const plan = PLAN_CATALOG[id];
+  return {
+    name: plan.name,
+    price: `₹${plan.priceInrMonthly.toLocaleString('en-IN')}`,
+    period: plan.priceInrMonthly === 0 ? 'forever' : 'a month',
+    orders: formatOrders(plan.limits.maxOrders),
+    features: PLAN_FEATURES[id],
+  };
+});
 
 /**
  * A real, permissioned result from a beta store. Keep this null until the
@@ -574,7 +572,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* Pricing (display only; no billing behind it yet) */}
+        {/* Pricing (same catalog as billing) */}
         <section
           id="pricing"
           aria-labelledby="pricing-heading"
@@ -593,7 +591,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {PRICING_PLANS.map((plan) => (
                 <div
                   key={plan.name}

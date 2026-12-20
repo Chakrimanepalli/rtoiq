@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
-import { ArrowLeft, ExternalLink, FileText, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowLeft, ExternalLink, FileText, Moon, Sun } from 'lucide-react';
 import { RtoiqLogo } from './RtoiqLogo';
 import {
   CURRENT_TERMS_VERSION,
+  LEGAL_DETAILS,
   LEGAL_ROUTES,
+  fillLegalTemplate,
   type LegalRouteSlug,
 } from '../legal/constants';
 import privacyMd from '../legal/privacy.md?raw';
@@ -313,7 +315,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
   onExitLegal,
 }) => {
   const activeMeta = LEGAL_ROUTES.find((r) => r.path === route) || LEGAL_ROUTES[0];
-  const rawMarkdown = LEGAL_MARKDOWN_MAP[route] || LEGAL_MARKDOWN_MAP['/privacy'];
+  const rawMarkdown = fillLegalTemplate(LEGAL_MARKDOWN_MAP[route] || LEGAL_MARKDOWN_MAP['/privacy']);
 
   const renderedBlocks = useMemo(
     () => renderMarkdownBlocks(rawMarkdown, onNavigateLegal),
@@ -400,13 +402,12 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
           <div className="flex items-center gap-2.5 text-neutral-700 dark:text-neutral-300">
             <FileText className="w-4 h-4 text-[#009655] dark:text-emerald-400 shrink-0" />
             <span>
-              Document: <strong className="text-black dark:text-white">{activeMeta.title}</strong> · Terms Version{' '}
+              <strong className="text-black dark:text-white">{activeMeta.title}</strong> · Version{' '}
               <span className="font-mono">{CURRENT_TERMS_VERSION}</span>
             </span>
           </div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-neutral-500 dark:text-neutral-400 shrink-0">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>Template Notice: Legal Review Required Before Launch</span>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0">
+            Effective {LEGAL_DETAILS.effectiveDate}
           </div>
         </div>
 

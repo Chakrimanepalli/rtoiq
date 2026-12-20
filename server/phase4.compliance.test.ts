@@ -4,6 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fillLegalTemplate } from '../src/legal/constants.ts';
 import { createApiApp } from './app.ts';
 import { setTokenVerifierForTest } from './auth.ts';
 import { setFirestoreEraserForTest } from './firebaseErasure.ts';
@@ -121,7 +122,7 @@ describe('Phase 4: Legal Pages, security.txt, DPDP Consent/Export/Deletion & Ret
     Object.assign(process.env, savedEnv);
   });
 
-  it('serves RFC 9116 /.well-known/security.txt and keeps all legal markdown docs marked for legal review without banned claims', async () => {
+  it('serves RFC 9116 /.well-known/security.txt and publishes finished legal pages with no review notice, no unfilled placeholders and no banned claims', async () => {
     const app = createApiApp();
     const res = await request(app).get('/.well-known/security.txt');
     expect(res.status).toBe(200);
@@ -134,7 +135,12 @@ describe('Phase 4: Legal Pages, security.txt, DPDP Consent/Export/Deletion & Ret
     const files = ['privacy.md', 'terms.md', 'refund-policy.md', 'security.md', 'dpa.md', 'contact.md'];
     for (const file of files) {
       const content = fs.readFileSync(path.join(legalDir, file), 'utf8');
-      expect(content).toContain('<!-- REQUIRES LEGAL REVIEW -->');
+      expect(content).not.toContain('REQUIRES LEGAL REVIEW');
+      expect(content.toLowerCase()).not.toContain('legal review');
+      const filled = fillLegalTemplate(content);
+      expect(filled).not.toMatch(/\{\{[A-Z_]+\}\}/);
+      expect(filled.toLowerCase()).not.toContain('gstin:');
+      expect(filled.toLowerCase()).not.toContain('registered office');
       expect(content.toLowerCase()).not.toContain('probability');
       expect(content.toLowerCase()).not.toContain('soc 2 type ii certified');
       expect(content.toLowerCase()).not.toContain('iso 27001 certified');
