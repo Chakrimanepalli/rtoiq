@@ -65,8 +65,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
       val === 0
         ? 'text-neutral-500'
         : isGood
-        ? 'text-[#16A34A] dark:text-emerald-400'
-        : 'text-[#EF4444] dark:text-red-400';
+        ? 'text-good'
+        : 'text-bad';
     return (
       <span className={`font-mono font-semibold ${colorClass}`}>
         {dirLabel}
@@ -137,32 +137,32 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 pb-4 border-b border-neutral-200 dark:border-neutral-800">
               <div className="pb-3 sm:pb-0 sm:pr-4">
                 <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                  Estimated Profit Saved
+                  Estimated profit saved
                 </div>
-                <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#16A34A] dark:text-emerald-400">
+                <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                   {formatCurrency(metrics.projectedNetProfitUplift)}
                 </div>
-                <div className="mt-0.5 text-[11px] font-mono text-[#16A34A] dark:text-emerald-400">
+                <div className="mt-0.5 text-[11px] font-mono text-good">
                   {metrics.projectedMarginBpsGain} bps margin increase
                 </div>
               </div>
 
               <div className="py-3 sm:py-0 sm:px-4">
                 <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Shipping Cost Saved
+                  Shipping cost saved
                 </div>
-                <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-blue-600 dark:text-blue-400">
+                <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                   {formatCurrency(metrics.savedDeadFreightAndHandling)}
                 </div>
                 <div className="mt-0.5 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
-                  <span className="text-[#16A34A] dark:text-emerald-400 font-semibold">
+                  <span className="text-good font-semibold">
                     {metrics.preventedRtoOrdersCount.toLocaleString()}
                   </span>{' '}
                   RTO orders avoided
                   {metrics.preventedReturnOrdersCount > 0 ? (
                     <>
                       {' '}·{' '}
-                      <span className="text-[#16A34A] dark:text-emerald-400 font-semibold">
+                      <span className="text-good font-semibold">
                         {metrics.preventedReturnOrdersCount.toLocaleString()}
                       </span>{' '}
                       returns
@@ -173,13 +173,13 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
 
               <div className="pt-3 sm:pt-0 sm:pl-4">
                 <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Risky COD Orders
+                  Risky COD orders
                 </div>
-                <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                   {metrics.flaggedCodOrdersCount.toLocaleString()}
                 </div>
                 <div className="mt-0.5 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
-                  <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                  <span className="text-black dark:text-white font-semibold">
                     {metrics.recoveredPrepaidOrdersCount.toLocaleString()}
                   </span>{' '}
                   switch to {prepaidLabel}
@@ -190,7 +190,7 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             <div className="space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-black dark:text-white">
                 <ShieldCheck className="w-4 h-4 text-black dark:text-white" />
-                Download Action Lists for Your Store
+                Download action lists for your store
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -237,14 +237,14 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
                 onClick={() => setEconConfig(DEFAULT_UNIT_ECONOMICS_CONFIG)}
                 className="text-[11px] font-mono underline text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
               >
-                Reset Defaults
+                Reset defaults
               </button>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <div className="flex justify-between mb-1">
-                  <span className="text-neutral-500 dark:text-neutral-400">Product Cost %</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">Product cost %</span>
                   <span className="font-mono font-semibold text-black dark:text-white">{econConfig.cogsPct}%</span>
                 </div>
                 <input
@@ -262,7 +262,7 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
 
               <div>
                 <div className="flex justify-between mb-1">
-                  <span className="text-neutral-500 dark:text-neutral-400">Forward Shipping</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">Forward shipping</span>
                   <span className="font-mono font-semibold text-black dark:text-white">{formatCurrency(econConfig.forwardShippingPerOrder)}</span>
                 </div>
                 <input
@@ -283,7 +283,7 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
 
               <div>
                 <div className="flex justify-between mb-1">
-                  <span className="text-neutral-500 dark:text-neutral-400">RTO Return Fee</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">RTO return fee</span>
                   <span className="font-mono font-semibold text-black dark:text-white">{formatCurrency(econConfig.reverseRtoPenaltyPerOrder)}</span>
                 </div>
                 <input
@@ -304,7 +304,7 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
 
               <div>
                 <div className="flex justify-between mb-1">
-                  <span className="text-neutral-500 dark:text-neutral-400">Max COD Risk Score</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">Max COD risk score</span>
                   <span className="font-mono font-semibold text-black dark:text-white">{econConfig.codRiskCutoffScore}</span>
                 </div>
                 <input
@@ -374,8 +374,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
         <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 text-xs">
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">Net Profit</div>
-              <div className="mt-1 text-base font-bold font-mono text-[#16A34A] dark:text-emerald-400">
+              <div className="text-neutral-500 dark:text-neutral-400">Net profit</div>
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {formatCurrency(metrics.contributionMarginCm2)}
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -384,8 +384,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             </div>
 
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">Wasted Shipping Cost</div>
-              <div className="mt-1 text-base font-bold font-mono text-[#EF4444] dark:text-red-400">
+              <div className="text-neutral-500 dark:text-neutral-400">Wasted shipping cost</div>
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {formatCurrency(metrics.totalDeadFreightAndLogisticsBurn)}
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -394,8 +394,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             </div>
 
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">Max Ad Cost per Order</div>
-              <div className="mt-1 text-base font-bold font-mono text-blue-600 dark:text-blue-400">
+              <div className="text-neutral-500 dark:text-neutral-400">Max ad cost per order</div>
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {formatCurrency(metrics.maxProfitableCac)}
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -405,7 +405,7 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
 
             <div className="p-4">
               <div className="text-neutral-500 dark:text-neutral-400">Minimum ROAS</div>
-              <div className="mt-1 text-base font-bold font-mono text-amber-600 dark:text-amber-400">
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {metrics.breakEvenRoas.toFixed(2)}x
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -414,8 +414,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             </div>
 
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">Repeat Customer %</div>
-              <div className="mt-1 text-base font-bold font-mono text-blue-600 dark:text-blue-400">
+              <div className="text-neutral-500 dark:text-neutral-400">Repeat customer %</div>
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {metrics.repeatPurchaseRatePct.toFixed(1)}%
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -424,8 +424,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             </div>
 
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">Sales per Customer</div>
-              <div className="mt-1 text-base font-bold font-mono text-[#16A34A] dark:text-emerald-400">
+              <div className="text-neutral-500 dark:text-neutral-400">Sales per customer</div>
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {formatCurrency(metrics.netRealizedCustomerLtv)}
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -434,8 +434,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             </div>
 
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">New vs Repeat RTO</div>
-              <div className="mt-1 text-base font-bold font-mono text-amber-600 dark:text-amber-400">
+              <div className="text-neutral-500 dark:text-neutral-400">New vs repeat RTO</div>
+              <div className="mt-1 text-base font-semibold font-mono text-black dark:text-white">
                 {metrics.firstTimeBuyerRtoPct.toFixed(1)}% / {metrics.repeatBuyerRtoPct.toFixed(1)}%
               </div>
               <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
@@ -444,7 +444,7 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
             </div>
 
             <div className="p-4">
-              <div className="text-neutral-500 dark:text-neutral-400">Recent Sales Trend</div>
+              <div className="text-neutral-500 dark:text-neutral-400">Recent sales trend</div>
               <div className="mt-1 text-sm font-mono">
                 Sales {formatSignedDelta(metrics.netRevenueDeltaPct, '%', false)}
               </div>
@@ -465,14 +465,14 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 text-neutral-500 dark:text-neutral-400">
-                <th className="py-2.5 px-4 font-medium">Order Value Range</th>
+                <th className="py-2.5 px-4 font-medium">Order value range</th>
                 <th className="py-2.5 px-4 font-medium text-right">Orders</th>
-                <th className="py-2.5 px-4 font-medium text-right">Total Sales</th>
-                <th className="py-2.5 px-4 font-medium text-right">Delivered Sales</th>
-                <th className="py-2.5 px-4 font-medium text-right">COD Orders</th>
-                <th className="py-2.5 px-4 font-medium text-right">RTO Orders (%)</th>
+                <th className="py-2.5 px-4 font-medium text-right">Total sales</th>
+                <th className="py-2.5 px-4 font-medium text-right">Delivered sales</th>
+                <th className="py-2.5 px-4 font-medium text-right">COD orders</th>
+                <th className="py-2.5 px-4 font-medium text-right">RTO orders (%)</th>
                 <th className="py-2.5 px-4 font-medium text-right">Returned (%)</th>
-                <th className="py-2.5 px-4 font-medium">Recommended Rule</th>
+                <th className="py-2.5 px-4 font-medium">Recommended rule</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
@@ -487,10 +487,10 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
                   <td className="py-2.5 px-4 font-mono tabular-nums text-right text-neutral-600 dark:text-neutral-300">
                     {b.orders.toLocaleString()}
                   </td>
-                  <td className="py-2.5 px-4 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                  <td className="py-2.5 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                     {formatCurrency(b.gmv)}
                   </td>
-                  <td className="py-2.5 px-4 font-mono tabular-nums text-right text-[#16A34A] dark:text-emerald-400 font-medium">
+                  <td className="py-2.5 px-4 font-mono tabular-nums text-right text-good font-medium">
                     {formatCurrency(b.netRealized)}
                   </td>
                   <td className="py-2.5 px-4 font-mono tabular-nums text-right text-neutral-600 dark:text-neutral-300">
@@ -500,8 +500,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
                     <span
                       className={
                         b.rtoRatePct >= 20
-                          ? 'text-[#EF4444] dark:text-red-400 font-semibold'
-                          : 'text-amber-600 dark:text-amber-400'
+                          ? 'text-bad font-semibold'
+                          : 'text-warn'
                       }
                     >
                       {b.rtoOrders.toLocaleString()} ({b.rtoRatePct.toFixed(1)}%)
@@ -511,8 +511,8 @@ export const MarketKpiCommandCenter: React.FC<Props> = ({
                     <span
                       className={
                         b.returnRatePct >= 15
-                          ? 'text-[#EF4444] dark:text-red-400 font-semibold'
-                          : 'text-amber-600 dark:text-amber-400'
+                          ? 'text-bad font-semibold'
+                          : 'text-warn'
                       }
                     >
                       {b.returnOrders.toLocaleString()} ({b.returnRatePct.toFixed(1)}%)

@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+}
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -15,6 +23,13 @@
     --accent-positive: #16A34A;
     --accent-negative: #EF4444;
     --accent-info: #2563EB;
+    /* unslop direction: graphite surfaces, RTOIQ green as the one accent,
+       toned semantic colors that only carry meaning */
+    --accent: #00874E;
+    --accent-soft: #E7F4EC;
+    --good: #00874E;
+    --bad: #B42318;
+    --warn: #B54708;
   }
 
   .dark {
@@ -24,6 +39,11 @@
     --text-primary: #FAFAFA;
     --text-secondary: #A1A1AA;
     --border-subtle: #27272A;
+    --accent: #3CC285;
+    --accent-soft: #10271C;
+    --good: #3CC285;
+    --bad: #F97066;
+    --warn: #F5A54A;
   }
 
   *, *::before, *::after {
@@ -38,7 +58,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-info);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 

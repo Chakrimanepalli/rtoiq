@@ -252,14 +252,14 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
   }, [activeView, kpiData.customerAuditRows, displayedAuditRows]);
 
   return (
-    <section className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11161F]">
+    <section className="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
       {/* Section Header */}
-      <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white font-display">
-            Customers Sharing Phone or Address
+          <h2 className="text-sm font-semibold text-neutral-900 dark:text-white font-display">
+            Customers sharing phone or address
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Finds multiple customer accounts using the same phone number or delivery address.
           </p>
         </div>
@@ -271,17 +271,17 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
               onClick={onSimulateSharedRing}
               className="px-3 py-1.5 text-xs font-medium border border-amber-600/40 bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              Load Sample Shared Address Orders (+3 Orders)
+              Load sample shared address orders (+3 orders)
             </button>
           )}
-          <div className="flex items-center border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F17] p-0.5 text-xs">
+          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#0B0F17] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setActiveView('all')}
-              className={`px-2.5 py-1 font-medium cursor-pointer whitespace-nowrap min-h-[34px] ${
+              className={`px-2.5 py-1 font-medium cursor-pointer whitespace-nowrap min-h-[36px] ${
                 activeView === 'all'
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  : 'text-neutral-600 dark:text-neutral-400'
               }`}
             >
               All Customers ({kpiData.uniqueBuyers})
@@ -289,10 +289,10 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setActiveView('high_loss')}
-              className={`px-2.5 py-1 font-medium cursor-pointer whitespace-nowrap min-h-[34px] ${
+              className={`px-2.5 py-1 font-medium cursor-pointer whitespace-nowrap min-h-[36px] ${
                 activeView === 'high_loss'
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  : 'text-neutral-600 dark:text-neutral-400'
               }`}
             >
               Repeat Returners ({kpiData.customerAuditRows.filter((r) => r.customer.returns >= 2).length})
@@ -300,10 +300,10 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setActiveView('shared')}
-              className={`px-2.5 py-1 font-medium cursor-pointer whitespace-nowrap min-h-[34px] ${
+              className={`px-2.5 py-1 font-medium cursor-pointer whitespace-nowrap min-h-[36px] ${
                 activeView === 'shared'
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  : 'text-neutral-600 dark:text-neutral-400'
               }`}
             >
               Shared Address or Phone ({kpiData.affectedAccountsCount})
@@ -313,20 +313,20 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
       </div>
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border-b border-slate-200 dark:border-slate-800">
-        <div className="p-4 bg-slate-50/50 dark:bg-[#0B0F17]/40">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="p-4 bg-neutral-50/50 dark:bg-[#0B0F17]/40">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
             1. Customers Checked
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+            <span className="text-2xl font-semibold font-mono tabular-nums text-neutral-900 dark:text-white">
               {activeKpiScope.buyersCount.toLocaleString()}
             </span>
-            <span className="text-xs text-slate-500 font-mono">
+            <span className="text-xs text-neutral-500 font-mono">
               customers · {activeKpiScope.uniqueAddressesCount.toLocaleString()} addresses
             </span>
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="mt-1.5 text-[11px] text-neutral-600 dark:text-neutral-400">
             {activeView === 'all'
               ? kpiData.uniqueAddresses === kpiData.uniqueBuyers
                 ? 'Every customer uses a separate delivery address'
@@ -337,16 +337,16 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="p-4 bg-slate-50/50 dark:bg-[#0B0F17]/40">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-4 bg-neutral-50/50 dark:bg-[#0B0F17]/40">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
             2. Linked Accounts (3+ IDs)
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
             <span
-              className={`text-2xl font-bold font-mono tabular-nums ${
+              className={`text-2xl font-semibold font-mono tabular-nums ${
                 (activeView === 'all' ? kpiData.multiAccountRingsCount : activeKpiScope.ringCountInScope) > 0
                   ? 'text-red-600 dark:text-red-400'
-                  : 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-good'
               }`}
             >
               {activeView === 'all'
@@ -361,41 +361,41 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
               </span>
             )}
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="mt-1.5 text-[11px] text-neutral-600 dark:text-neutral-400">
             {kpiData.multiAccountRingsCount > 0
               ? `${formatCurrency(kpiData.sharedExposureInr)} order value across linked accounts`
               : 'No 3+ account phone or address matches found'}
           </div>
         </div>
 
-        <div className="p-4 bg-slate-50/50 dark:bg-[#0B0F17]/40">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-4 bg-neutral-50/50 dark:bg-[#0B0F17]/40">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
             3. High Risk Refund Share
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-red-600 dark:text-red-400">
+            <span className="text-2xl font-semibold font-mono tabular-nums text-red-600 dark:text-red-400">
               {activeKpiScope.concentrationPct}%
             </span>
-            <span className="text-xs font-mono text-slate-500">
+            <span className="text-xs font-mono text-neutral-500">
               of refunds ({formatCurrency(activeKpiScope.scopeRefunds)})
             </span>
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="mt-1.5 text-[11px] text-neutral-600 dark:text-neutral-400">
             From {activeKpiScope.scopeHighRiskCount} high risk customer(s)
           </div>
         </div>
 
-        <div className="p-4 bg-slate-50/50 dark:bg-[#0B0F17]/40">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-4 bg-neutral-50/50 dark:bg-[#0B0F17]/40">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
             4. High Risk Refund Value
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+            <span className="text-2xl font-semibold font-mono tabular-nums text-neutral-900 dark:text-white">
               {formatCurrency(activeKpiScope.scopeHighRiskRefund)}
             </span>
-            <span className="text-xs text-slate-500">refunded</span>
+            <span className="text-xs text-neutral-500">refunded</span>
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="mt-1.5 text-[11px] text-neutral-600 dark:text-neutral-400">
             Checking {activeKpiScope.scopeHighRiskCount} high risk customer(s) reduces repeat COD losses
           </div>
         </div>
@@ -403,7 +403,7 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
 
       {/* Shared Address/Phone Alert Cards */}
       {kpiData.sharedClusters.length > 0 && (
-        <div className="border-b border-slate-200 dark:border-slate-800 bg-amber-50/40 dark:bg-amber-950/15 px-5 py-3.5">
+        <div className="border-b border-neutral-200 dark:border-neutral-800 bg-amber-50/40 dark:bg-amber-950/15 px-5 py-4">
           <div className="text-xs font-semibold text-amber-900 dark:text-amber-300 mb-2">
             Detected Shared Addresses &amp; Phone Numbers ({kpiData.sharedClusters.length} match{kpiData.sharedClusters.length > 1 ? 'es' : ''})
           </div>
@@ -411,14 +411,14 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
             {kpiData.sharedClusters.slice(0, 6).map((c) => (
               <div
                 key={`${c.attributeType}_${c.value}`}
-                className="border border-amber-300/80 dark:border-amber-800/70 bg-white dark:bg-[#11161F] p-3 flex flex-col justify-between gap-2 text-xs"
+                className="border border-amber-300/80 dark:border-amber-800/70 bg-white dark:bg-[#111113] p-3 flex flex-col justify-between gap-2 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-mono text-slate-500">
+                    <span className="text-[11px] font-mono text-neutral-500">
                       Shared {c.attributeType} · {postalLabel} {c.pincode}
                     </span>
-                    <div className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">
+                    <div className="font-mono font-semibold text-neutral-900 dark:text-white mt-0.5">
                       {c.attributeType === 'Phone Number'
                         ? maskPhone(c.value, piiMaskingEnabled)
                         : maskAddress(c.value, piiMaskingEnabled)}
@@ -429,14 +429,14 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800 text-[11px]">
                   <div>
-                    <span className="text-slate-500">Customer IDs: </span>
-                    <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    <span className="text-neutral-500">Customer IDs: </span>
+                    <span className="font-mono font-semibold text-neutral-900 dark:text-white">
                       {c.accounts.join(', ')}
                     </span>
                   </div>
-                  <div className="font-mono text-slate-600 dark:text-slate-400">
+                  <div className="font-mono text-neutral-600 dark:text-neutral-400">
                     {c.totalOrders} orders ({formatCurrency(c.totalSpend)})
                   </div>
                 </div>
@@ -450,14 +450,14 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] text-neutral-500">
+            <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-500">
               <th className="py-2.5 px-4 font-medium">Customer ID</th>
-              <th className="py-2.5 px-4 font-medium">Phone Number</th>
-              <th className="py-2.5 px-4 font-medium">Delivery Address</th>
+              <th className="py-2.5 px-4 font-medium">Phone number</th>
+              <th className="py-2.5 px-4 font-medium">Delivery address</th>
               <th className="py-2.5 px-4 font-medium">Address &amp; Phone Check</th>
-              <th className="py-2.5 px-4 font-medium text-right">Return Rate</th>
-              <th className="py-2.5 px-4 font-medium text-right">Refund Amount</th>
-              <th className="py-2.5 px-4 font-medium text-right">Risk Score</th>
+              <th className="py-2.5 px-4 font-medium text-right">Return rate</th>
+              <th className="py-2.5 px-4 font-medium text-right">Refund amount</th>
+              <th className="py-2.5 px-4 font-medium text-right">Risk score</th>
               <th className="py-2.5 px-4 font-medium text-right">Action</th>
             </tr>
           </thead>
@@ -491,11 +491,11 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
                     </td>
                     <td className="py-2.5 px-4">
                       {isSharedRing ? (
-                        <span className="text-[#C83E2B] dark:text-red-400 font-semibold">
+                        <span className="text-bad font-semibold">
                           Shared with {row.linkedPeers.join(', ')} ({row.maxSharedAccounts} accounts, +20 pts)
                         </span>
                       ) : isSharedPair ? (
-                        <span className="text-amber-700 dark:text-amber-400 font-medium">
+                        <span className="text-warn font-medium">
                           Shared with {row.linkedPeers.join(', ')} (2 accounts)
                         </span>
                       ) : (
@@ -530,9 +530,9 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
                       <span
                         className={
                           c.riskLevel === 'High'
-                            ? 'text-[#C83E2B] dark:text-red-400'
+                            ? 'text-bad'
                             : c.riskLevel === 'Medium'
-                            ? 'text-amber-700 dark:text-amber-400'
+                            ? 'text-warn'
                             : 'text-neutral-600 dark:text-neutral-400'
                         }
                       >
@@ -545,7 +545,7 @@ export const FinCrimeEntityGraph: React.FC<Props> = ({
                         onClick={() => onSelectCustomer(c)}
                         className="px-2.5 py-1 text-xs font-medium border border-neutral-300 dark:border-neutral-700 hover:border-neutral-900 dark:hover:border-neutral-200 text-neutral-900 dark:text-neutral-100 cursor-pointer whitespace-nowrap"
                       >
-                        View Details
+                        View details
                       </button>
                     </td>
                   </tr>

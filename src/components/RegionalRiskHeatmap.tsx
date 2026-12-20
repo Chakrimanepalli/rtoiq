@@ -236,8 +236,8 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
       .domain([0, 0.1, rtoAlertThreshold * 0.65, rtoAlertThreshold, maxDomain])
       .range(
         isDark
-          ? ['#18221F', '#292318', '#78350F', '#991B1B', '#DC2626']
-          : ['#ECFDF5', '#FEF3C7', '#FDE68A', '#FCA5A5', '#C83E2B']
+          ? ['#18181B', '#2A2118', '#6B3410', '#8A1C14', '#D92D20']
+          : ['#F4F4F5', '#FEF0C7', '#FDD9A8', '#F4A99E', '#B42318']
       )
       .clamp(true);
 
@@ -304,7 +304,7 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
       .attr('height', yScale.bandwidth())
       .attr('fill', (d) => {
         if (!d.pincodeData) {
-          return isDark ? '#14171B' : '#F5F4F0';
+          return isDark ? '#18181B' : '#F4F4F5';
         }
         return colorScale(d.metricPct);
       })
@@ -316,9 +316,9 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
           return isDark ? '#FFFFFF' : '#111111';
         }
         if (d.pincodeData && d.metricPct >= rtoAlertThreshold) {
-          return '#C83E2B';
+          return '#B42318';
         }
-        return isDark ? '#262930' : '#D4D4D0';
+        return isDark ? '#27272A' : '#D4D4D8';
       })
       .attr('stroke-width', (d) => {
         const isSelected =
@@ -366,7 +366,7 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
       .attr('y', yScale.bandwidth() / 2 + 5)
       .attr('text-anchor', 'middle')
       .attr('fill', (d) => {
-        if (!d.pincodeData) return isDark ? '#383B42' : '#C4C4BE';
+        if (!d.pincodeData) return isDark ? '#3F3F46' : '#D4D4D8';
         const high = d.metricPct >= rtoAlertThreshold;
         if (high) return isDark ? '#FFFFFF' : '#7F1D1D';
         return isDark ? '#F5F5F5' : '#171717';
@@ -406,19 +406,19 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
     const legendItems = [
       {
         label: '0% (Safe Dispatch)',
-        color: isDark ? '#18221F' : '#ECFDF5',
+        color: isDark ? '#18181B' : '#F4F4F5',
       },
       {
         label: `1% to ${Math.max(1, rtoAlertThreshold - 1)}% (Watchlist)`,
-        color: isDark ? '#78350F' : '#FDE68A',
+        color: isDark ? '#6B3410' : '#FDD9A8',
       },
       {
         label: `${rtoAlertThreshold}%+ (High Refusal Cutoff)`,
-        color: isDark ? '#DC2626' : '#C83E2B',
+        color: isDark ? '#D92D20' : '#B42318',
       },
       {
-        label: 'Inactive Sector',
-        color: isDark ? '#14171B' : '#F5F4F0',
+        label: 'Inactive sector',
+        color: isDark ? '#18181B' : '#F4F4F5',
       },
     ];
 
@@ -458,10 +458,10 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
   const isActiveElevated = activeRtoPct >= rtoAlertThreshold;
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417]">
+    <section className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
       {/* Left 8 Columns: Delivery Pincode Map */}
       <div className="lg:col-span-8 flex flex-col justify-between">
-        <div className="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
               Delivery {postalLabel} RTO Map
@@ -472,7 +472,7 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
           </div>
 
           {/* Metric Layer Switcher */}
-          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] p-0.5 text-xs shrink-0">
+          <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 p-0.5 text-xs shrink-0">
             <button
               type="button"
               onClick={() => setMetricMode('rto_rate')}
@@ -504,7 +504,7 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
                   : 'text-neutral-600 dark:text-neutral-400'
               }`}
             >
-              RTO + Returns %
+              RTO + returns %
             </button>
           </div>
         </div>
@@ -513,13 +513,13 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
         <div ref={containerRef} className="w-full px-4 py-3 overflow-hidden">
           <svg
             ref={svgRef}
-            className="w-full h-[310px] select-none"
+            className="w-full h-[312px] select-none"
             role="img"
             aria-label="Delivery pincode RTO map"
           />
         </div>
 
-        <div className="px-5 py-2.5 border-t border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] text-xs text-neutral-500 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-2.5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-xs text-neutral-500 flex flex-wrap items-center justify-between gap-2">
           <span>
             Click any {postalLabel.toLowerCase()} box on the map to see order and RTO details.
           </span>
@@ -530,15 +530,15 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
       </div>
 
       {/* Right 4 Columns: Selected Pincode Details */}
-      <div className="lg:col-span-4 p-5 flex flex-col justify-between bg-[#FAF9F6]/40 dark:bg-[#0B0C0E]/40">
+      <div className="lg:col-span-4 p-5 flex flex-col justify-between bg-neutral-50/40 dark:bg-neutral-950/40">
         {activePin ? (
           <div className="space-y-4">
             <div className="pb-3 border-b border-neutral-200 dark:border-neutral-800 flex items-start justify-between gap-2">
               <div>
-                <div className="text-[11px] font-mono uppercase text-neutral-500">
+                <div className="text-[11px] font-mono text-neutral-500">
                   Selected Area: {activeCell.colLabel}, {activeCell.rowLabel}
                 </div>
-                <h3 className="text-base font-bold font-mono text-neutral-900 dark:text-white mt-0.5">
+                <h3 className="text-base font-semibold font-mono text-neutral-900 dark:text-white mt-0.5">
                   {postalLabel} {activePin.pincode}
                 </h3>
                 <div className="text-xs text-neutral-500">
@@ -549,10 +549,10 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
               <span
                 className={`px-2 py-0.5 text-[11px] font-mono font-semibold border ${
                   isActiveElevated
-                    ? 'border-[#C83E2B] text-[#C83E2B] dark:text-red-400 bg-red-50/60 dark:bg-red-950/30'
+                    ? 'border-bad text-bad bg-red-50/60 dark:bg-red-950/30'
                     : activeRtoPct > 0
-                    ? 'border-amber-600/50 text-amber-700 dark:text-amber-400 bg-amber-50/60 dark:bg-amber-950/30'
-                    : 'border-emerald-700/40 text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30'
+                    ? 'border-amber-600/50 text-warn bg-amber-50/60 dark:bg-amber-950/30'
+                    : 'border-emerald-700/40 text-good bg-emerald-50/60 dark:bg-emerald-950/30'
                 }`}
               >
                 {isActiveElevated
@@ -564,16 +564,16 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
             </div>
 
             {/* 4-Box Pincode Stats Grid */}
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417]">
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
                 <div className="text-[11px] text-neutral-500">RTO %</div>
                 <div
-                  className={`mt-1 text-lg font-bold font-mono tabular-nums ${
+                  className={`mt-1 text-lg font-semibold font-mono tabular-nums ${
                     isActiveElevated
-                      ? 'text-[#C83E2B] dark:text-red-400'
+                      ? 'text-bad'
                       : activeRtoPct > 0
-                      ? 'text-amber-700 dark:text-amber-400'
-                      : 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-warn'
+                      : 'text-good'
                   }`}
                 >
                   {activeRtoPct.toFixed(1)}%
@@ -583,9 +583,9 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417]">
+              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
                 <div className="text-[11px] text-neutral-500">Return %</div>
-                <div className="mt-1 text-lg font-bold font-mono tabular-nums text-neutral-900 dark:text-white">
+                <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-neutral-900 dark:text-white">
                   {(
                     (activePin.returnedOrders / Math.max(activePin.orders, 1)) *
                     100
@@ -597,9 +597,9 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417]">
-                <div className="text-[11px] text-neutral-500">COD Orders</div>
-                <div className="mt-1 text-lg font-bold font-mono tabular-nums text-neutral-900 dark:text-white">
+              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
+                <div className="text-[11px] text-neutral-500">COD orders</div>
+                <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-neutral-900 dark:text-white">
                   {(
                     (activePin.codOrders / Math.max(activePin.orders, 1)) * 100
                   ).toFixed(1)}
@@ -610,9 +610,9 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417]">
-                <div className="text-[11px] text-neutral-500">Total Sales</div>
-                <div className="mt-1 text-lg font-bold font-mono tabular-nums text-neutral-900 dark:text-white">
+              <div className="p-3 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
+                <div className="text-[11px] text-neutral-500">Total sales</div>
+                <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-neutral-900 dark:text-white">
                   {formatCurrency(activePin.totalValue)}
                 </div>
                 <div className="text-[11px] text-neutral-500">
@@ -622,9 +622,9 @@ export const RegionalRiskHeatmap: React.FC<Props> = ({
             </div>
 
             {/* Recommendation for this Pincode */}
-            <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417] space-y-1 text-xs">
+            <div className="p-4 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] space-y-1 text-xs">
               <div className="font-semibold text-neutral-900 dark:text-white">
-                Next Step for {postalLabel} {activePin.pincode}:
+                Next step for {postalLabel} {activePin.pincode}:
               </div>
               <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
                 {isActiveElevated

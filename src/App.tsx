@@ -77,6 +77,7 @@ import {
   SlashDateFormat,
 } from './utils/importPipeline';
 import { runImportPipelineAsync } from './utils/workerClient';
+import RiskScore from './components/RiskScore';
 import { ImportValidationModal } from './components/ImportValidationModal';
 import {
   downloadScoredOrdersCsv,
@@ -3909,7 +3910,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
-          aria-label="RTOIQ Dashboard"
+          aria-label="RTOIQ dashboard"
           className="text-left min-w-0 cursor-pointer flex flex-col gap-0.5"
         >
           <RtoiqLogo variant="full" className="h-5 w-auto" />
@@ -3966,7 +3967,7 @@ export default function App() {
         <aside
           className={`hidden lg:flex ${
             isSidebarCollapsed ? 'lg:w-16' : 'lg:w-56'
-          } shrink-0 flex-col justify-between border-r border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] px-3 py-5 lg:sticky lg:top-0 lg:h-screen transition-[width] duration-200`}
+          } shrink-0 flex-col justify-between border-r border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] px-3 py-5 lg:sticky lg:top-0 lg:h-screen`}
         >
           <div className="space-y-6">
             {/* Brand + Collapse Toggle */}
@@ -3975,8 +3976,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  aria-label="RTOIQ Dashboard"
-                  title="RTOIQ Dashboard"
+                  aria-label="RTOIQ dashboard"
+                  title="RTOIQ dashboard"
                   className="cursor-pointer mx-auto"
                 >
                   <RtoiqLogo variant="mark" className="h-6 w-6" />
@@ -3985,7 +3986,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  aria-label="RTOIQ Dashboard"
+                  aria-label="RTOIQ dashboard"
                   className="text-left cursor-pointer truncate min-w-0 flex flex-col gap-1"
                 >
                   <RtoiqLogo variant="full" className="h-6 w-auto" />
@@ -4013,7 +4014,7 @@ export default function App() {
               <div className="px-1 space-y-2">
                 {userTenants.length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
                       Organization
                     </div>
                     <div className="flex items-center gap-1">
@@ -4063,7 +4064,7 @@ export default function App() {
                 )}
 
                 <div className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
                     Workspace
                   </div>
                   <div className="flex items-center gap-1">
@@ -4124,12 +4125,12 @@ export default function App() {
                 }`}
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                {!isSidebarCollapsed && <span>Add / Upload CSV</span>}
+                {!isSidebarCollapsed && <span>Add / upload CSV</span>}
               </button>
             </div>
 
             {/* 5 Minimal Navigation Links */}
-            <nav className="space-y-1 px-1" aria-label="Main Navigation">
+            <nav className="space-y-1 px-1" aria-label="Main navigation">
               {(
                 [
                   {
@@ -4143,28 +4144,28 @@ export default function App() {
                     id: 'customers',
                     label: 'Customers',
                     meta: String(analysis.summary.highRiskCustomers),
-                    metaColor: 'text-[#EF4444] dark:text-red-400',
+                    metaColor: 'text-neutral-500 dark:text-neutral-400',
                     Icon: Users,
                   },
                   {
                     id: 'pincode',
                     label: `${currencyCfg.postalLabel}s`,
                     meta: String(analysis.pincodes.length),
-                    metaColor: 'text-amber-600 dark:text-amber-400',
+                    metaColor: 'text-neutral-500 dark:text-neutral-400',
                     Icon: MapPin,
                   },
                   {
                     id: 'data',
                     label: 'Orders',
                     meta: String(analysis.summary.totalOrders),
-                    metaColor: 'text-blue-600 dark:text-blue-400',
+                    metaColor: 'text-neutral-500 dark:text-neutral-400',
                     Icon: FileSpreadsheet,
                   },
                   {
                     id: 'rules',
                     label: 'Settings',
                     meta: unreadNotificationsCount > 0 ? String(unreadNotificationsCount) : '',
-                    metaColor: 'text-[#16A34A] dark:text-emerald-400',
+                    metaColor: 'text-neutral-500 dark:text-neutral-400',
                     Icon: Bell,
                   },
                 ] as const
@@ -4179,17 +4180,17 @@ export default function App() {
                     title={item.label}
                     className={`w-full flex items-center ${
                       isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'
-                    } py-2 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                    } h-8 text-xs rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-black text-white dark:bg-white dark:text-black font-medium'
+                        ? 'bg-neutral-100 text-black ring-1 ring-inset ring-black/5 dark:bg-neutral-900 dark:text-white dark:ring-white/10 font-medium'
                         : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-900 hover:text-black dark:hover:text-white'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-2.5 truncate">
+                    <span className="inline-flex items-center gap-3 truncate">
                       <NavIcon
                         className={`w-4 h-4 shrink-0 ${
                           active
-                            ? 'text-white dark:text-black'
+                            ? 'text-accent'
                             : 'text-neutral-500 dark:text-neutral-400'
                         }`}
                       />
@@ -4197,8 +4198,8 @@ export default function App() {
                     </span>
                     {!isSidebarCollapsed && item.meta && (
                       <span
-                        className={`font-mono tabular-nums text-[11px] font-semibold ${
-                          active ? 'text-white dark:text-black' : item.metaColor
+                        className={`font-mono tabular-nums text-[11px] ${
+                          active ? 'text-neutral-600 dark:text-neutral-300' : item.metaColor
                         }`}
                       >
                         {item.meta}
@@ -4235,8 +4236,8 @@ export default function App() {
               <>
                 {/* Optional Demo Data Presets (Opt-In Only) */}
                 <div className="space-y-1.5">
-                  <div className="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-medium">
-                    Optional Demo Data
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                    Optional demo data
                   </div>
                   <div className="flex items-center justify-between gap-1 text-[11px] text-neutral-500">
                     <button
@@ -4269,7 +4270,7 @@ export default function App() {
                     className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white cursor-pointer transition-colors"
                   >
                     <FileSpreadsheet className="w-3 h-3 shrink-0" />
-                    <span>Load Messy CSV Demo</span>
+                    <span>Load messy CSV demo</span>
                   </button>
                 </div>
 
@@ -4292,7 +4293,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleTogglePiiMasking}
-                      title="Toggle PII Masking"
+                      title="Toggle PII masking"
                       className="text-[11px] font-mono text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
                     >
                       {piiMaskingEnabled ? 'Show Info' : 'Hide Info'}
@@ -4316,7 +4317,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleToggleConvertMode}
-                    className="text-[10px] font-mono text-neutral-500 hover:text-black dark:hover:text-white underline cursor-pointer block truncate"
+                    className="text-[11px] font-mono text-neutral-500 hover:text-black dark:hover:text-white underline cursor-pointer block truncate"
                   >
                     1 INR = {currencyCfg.rateFromInr} {currencyCfg.code} ({convertSampleRates ? 'Converted' : '1:1 Raw'})
                   </button>
@@ -4340,13 +4341,13 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setIsAccountModalOpen(true)}
-                          className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer shrink-0"
+                          className="text-[11px] font-mono text-good hover:underline cursor-pointer shrink-0"
                         >
                           Preview
                         </button>
                       )}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-neutral-500">
+                    <div className="flex items-center justify-between text-[11px] text-neutral-500">
                       <span className="truncate">
                         {!IS_PUBLIC_DEMO && db && user
                           ? 'Google Cloud Sync'
@@ -4376,7 +4377,7 @@ export default function App() {
         <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
           <div
             role="note"
-            className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2 text-xs font-medium text-emerald-950 dark:text-emerald-100"
+            className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-2 text-xs font-medium text-emerald-950 dark:text-emerald-100"
           >
             Free beta. Orders you upload are private to your account, and you can export or delete them anytime.
           </div>
@@ -4384,15 +4385,15 @@ export default function App() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
             <div>
               <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-black dark:text-white font-display">
-                {activeTab === 'overview' && 'Store Overview'}
+                {activeTab === 'overview' && 'Store overview'}
                 {activeTab === 'customers' && 'Customers'}
                 {activeTab === 'pincode' && `Delivery ${currencyCfg.postalLabel}s`}
                 {activeTab === 'data' && 'Orders'}
-                {activeTab === 'rules' && 'Store Settings'}
+                {activeTab === 'rules' && 'Store settings'}
               </h1>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                 {profile.storeName} ·{' '}
-                <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
+                <span className="font-mono font-medium text-black dark:text-white">
                   {biAnalysis.summary.totalOrders.toLocaleString()}
                 </span>{' '}
                 orders · {currencyCfg.countryRegion} ({currencyCfg.code}) ·{' '}
@@ -4478,7 +4479,7 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Webhook className="w-3.5 h-3.5" />
-                    <span>Live Sync</span>
+                    <span>Live sync</span>
                   </button>
                   <button
                     type="button"
@@ -4486,7 +4487,7 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Add Orders</span>
+                    <span>Add orders</span>
                   </button>
                 </>
               )}
@@ -4499,7 +4500,7 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Webhook className="w-3.5 h-3.5" />
-                    <span>Store Sync</span>
+                    <span>Store sync</span>
                   </button>
                   <button
                     type="button"
@@ -4507,7 +4508,7 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>Quick Guide</span>
+                    <span>Quick guide</span>
                   </button>
                 </>
               )}
@@ -4523,13 +4524,13 @@ export default function App() {
                 onClick={() => setIsAccountModalOpen(true)}
                 className="underline font-medium text-black dark:text-white cursor-pointer whitespace-nowrap"
               >
-                Manage Account
+                Manage account
               </button>
             </div>
           )}
 
           {isProcessingCsv && (
-            <div className="flex items-center justify-between gap-4 border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/30 px-4 py-2.5 text-xs text-blue-900 dark:text-blue-200 rounded-lg">
+            <div className="flex items-center justify-between gap-4 border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-4 py-2.5 text-xs text-neutral-700 dark:text-neutral-300 rounded-lg">
               <span>Checking and cleaning your CSV file...</span>
             </div>
           )}
@@ -4548,7 +4549,7 @@ export default function App() {
           )}
 
           {uploadError && (
-            <div className="flex items-center justify-between gap-4 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#111113] px-4 py-2.5 text-xs text-[#EF4444] dark:text-red-400 rounded-lg">
+            <div className="flex items-center justify-between gap-4 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#111113] px-4 py-2.5 text-xs text-bad rounded-lg">
               <span>{uploadError}</span>
               <button
                 type="button"
@@ -4570,7 +4571,7 @@ export default function App() {
                 onClick={() => setActiveTab('rules')}
                 className="underline font-medium text-black dark:text-white cursor-pointer whitespace-nowrap"
               >
-                View Team Role
+                View team role
               </button>
             </div>
           )}
@@ -4601,7 +4602,7 @@ export default function App() {
                       Upload your Shopify, WooCommerce, or custom store CSV, paste order rows from Excel, or enter an order manually. All validation, cleaning, and risk scoring runs locally in your browser.
                     </p>
                   </div>
-                  <div className="flex flex-col items-start lg:items-end gap-2.5 shrink-0">
+                  <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
@@ -4609,7 +4610,7 @@ export default function App() {
                         className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg cursor-pointer whitespace-nowrap"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        <span>Upload Orders CSV</span>
+                        <span>Upload orders CSV</span>
                       </button>
                       <button
                         type="button"
@@ -4617,15 +4618,15 @@ export default function App() {
                         className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Add / Paste Orders</span>
+                        <span>Add / paste orders</span>
                       </button>
                       <button
                         type="button"
                         onClick={openConnectorsIfAllowed}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-2 py-2 text-xs font-medium text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white rounded-lg cursor-pointer whitespace-nowrap transition-colors"
                       >
                         <Webhook className="w-3.5 h-3.5" />
-                        <span>Live Store Sync &amp; NDR</span>
+                        <span>Live store sync and NDR</span>
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
@@ -4635,7 +4636,7 @@ export default function App() {
                         onClick={() => handleLoadSampleDataset(false)}
                         className="underline hover:text-black dark:hover:text-white cursor-pointer"
                       >
-                        Load 70 Demo Orders
+                        Load 70 demo orders
                       </button>
                       <span>·</span>
                       <button
@@ -4643,7 +4644,7 @@ export default function App() {
                         onClick={() => handleLoadSampleDataset(true)}
                         className="underline hover:text-black dark:hover:text-white cursor-pointer"
                       >
-                        Load 73 + Shared Ring
+                        Load 73 + shared ring
                       </button>
                       <span>·</span>
                       <button
@@ -4651,7 +4652,7 @@ export default function App() {
                         onClick={handleLoadMessyDemoCsv}
                         className="underline hover:text-black dark:hover:text-white cursor-pointer"
                       >
-                        Load Messy CSV Demo
+                        Load messy CSV demo
                       </button>
                       <span>·</span>
                       <button
@@ -4659,7 +4660,7 @@ export default function App() {
                         onClick={() => setIsTutorialOpen(true)}
                         className="underline hover:text-black dark:hover:text-white cursor-pointer"
                       >
-                        View Quick Tutorial
+                        View quick tutorial
                       </button>
                     </div>
                   </div>
@@ -4668,14 +4669,14 @@ export default function App() {
 
               {/* Row 1: 4 Simple Store KPIs (No minus signs, everyday e-commerce terms) */}
               <section
-                aria-label="Key Store Metrics"
+                aria-label="Key store metrics"
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-xl overflow-hidden"
               >
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Total Sales (GMV)
+                    Total sales (GMV)
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-blue-600 dark:text-blue-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(biSalesMetrics.grossSales)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
@@ -4683,7 +4684,7 @@ export default function App() {
                       {biAnalysis.summary.totalOrders.toLocaleString()}
                     </span>{' '}
                     orders · AOV{' '}
-                    <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    <span className="font-semibold text-black dark:text-white">
                       {formatCurrency(biSalesMetrics.averageOrderValue)}
                     </span>
                     {biAnalysis.summary.excludedHighValueOrders > 0 ? (
@@ -4700,17 +4701,17 @@ export default function App() {
 
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Delivered Sales
+                    Delivered sales
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#16A34A] dark:text-emerald-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(biSalesMetrics.netRealizedSales)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-[#16A34A] dark:text-emerald-400">
+                    <span className="font-semibold text-good">
                       {(biAnalysis.summary.totalOrders > 0 ? biSalesMetrics.netRetentionPct : 0).toFixed(1)}%
                     </span>{' '}
                     of sales ·{' '}
-                    <span className="font-semibold text-[#16A34A] dark:text-emerald-400">
+                    <span className="font-semibold text-good">
                       {biAnalysis.summary.deliveredOrders.toLocaleString()}
                     </span>{' '}
                     delivered
@@ -4721,15 +4722,15 @@ export default function App() {
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
                     Returns &amp; RTO Value
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#EF4444] dark:text-red-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(biSalesMetrics.lostToRto + biSalesMetrics.lostToReturns)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-[#EF4444] dark:text-red-400">
+                    <span className="font-semibold text-bad">
                       {biAnalysis.summary.returnOrders.toLocaleString()}
                     </span>{' '}
                     returns ·{' '}
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    <span className="font-semibold text-warn">
                       {biAnalysis.summary.rtoOrders.toLocaleString()}
                     </span>{' '}
                     RTO
@@ -4748,13 +4749,13 @@ export default function App() {
 
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Estimated Savings
+                    Estimated savings
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#16A34A] dark:text-emerald-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-accent">
                     {formatCurrency(biMarketPulse.projectedNetProfitUplift)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    <span className="font-semibold text-warn">
                       {biMarketPulse.preventedRtoOrdersCount}
                     </span>{' '}
                     RTO orders avoidable
@@ -4762,7 +4763,7 @@ export default function App() {
                       <>
                         {' '}
                         ·{' '}
-                        <span className="font-semibold text-amber-600 dark:text-amber-400">
+                        <span className="font-semibold text-warn">
                           {biMarketPulse.preventedReturnOrdersCount}
                         </span>{' '}
                         returns
@@ -4771,6 +4772,13 @@ export default function App() {
                   </div>
                 </div>
               </section>
+
+              {/* Main chart: weekly RTO trend, the number sellers come for */}
+              <WeeklyRtoTrendChart
+                orders={biAnalysis.orders}
+                rtoAlertThreshold={profile.rtoAlertThreshold || 20}
+                theme={theme}
+              />
 
               {/* Row 2: Clean Revenue Chart + Order Summary */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
@@ -4789,9 +4797,9 @@ export default function App() {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800">
                       <h2 className="text-sm font-semibold text-black dark:text-white">
-                        Order Summary
+                        Order summary
                       </h2>
-                      <span className="text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">
+                      <span className="text-xs font-mono font-semibold text-black dark:text-white">
                         {biAnalysis.summary.totalOrders.toLocaleString()} orders
                       </span>
                     </div>
@@ -4799,22 +4807,22 @@ export default function App() {
                     <div className="divide-y divide-neutral-200 dark:divide-neutral-800 text-xs">
                       {[
                         {
-                          label: 'Delivered Orders',
+                          label: 'Delivered orders',
                           count: biAnalysis.summary.deliveredOrders,
-                          color: 'text-[#16A34A] dark:text-emerald-400',
+                          color: 'text-good',
                         },
                         {
-                          label: 'Returned Orders',
+                          label: 'Returned orders',
                           count: biAnalysis.summary.returnOrders,
-                          color: 'text-[#EF4444] dark:text-red-400',
+                          color: 'text-bad',
                         },
                         {
-                          label: 'RTO Orders (Undelivered)',
+                          label: 'RTO orders (undelivered)',
                           count: biAnalysis.summary.rtoOrders,
-                          color: 'text-amber-600 dark:text-amber-400',
+                          color: 'text-warn',
                         },
                         {
-                          label: 'Cancelled Orders',
+                          label: 'Cancelled orders',
                           count: biAnalysis.summary.cancelledOrders,
                           color: 'text-neutral-500 dark:text-neutral-400',
                         },
@@ -4835,9 +4843,9 @@ export default function App() {
                       })}
                       <div className="py-2 flex items-center justify-between bg-neutral-50/70 dark:bg-neutral-900/40 px-2 -mx-2 rounded">
                         <span className="text-neutral-500 dark:text-neutral-400">
-                          Refunded Orders
+                          Refunded orders
                         </span>
-                        <span className="font-mono tabular-nums font-semibold text-[#EF4444] dark:text-red-400">
+                        <span className="font-mono tabular-nums font-semibold text-bad">
                           {biAnalysis.summary.refundOrders.toLocaleString()} ({formatCurrency(biAnalysis.summary.refundValue)})
                         </span>
                       </div>
@@ -4845,7 +4853,7 @@ export default function App() {
 
                     <div className="pt-2">
                       <div className="text-xs font-medium text-black dark:text-white mb-2">
-                        Top Return Reasons
+                        Top return reasons
                       </div>
                       {biAnalysis.returnReasons.length === 0 ? (
                         <div className="text-xs text-neutral-500">No returns recorded.</div>
@@ -4858,11 +4866,11 @@ export default function App() {
                             >
                               <span className="truncate">{item.reason}</span>
                               <span className="font-mono tabular-nums">
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                <span className="font-semibold text-warn">
                                   {item.count}
                                 </span>{' '}
                                 ·{' '}
-                                <span className="font-semibold text-[#EF4444] dark:text-red-400">
+                                <span className="font-semibold text-bad">
                                   {formatCurrency(item.value)}
                                 </span>
                               </span>
@@ -4875,11 +4883,11 @@ export default function App() {
 
                   <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-xs">
                     <span className="text-neutral-500 font-mono">
-                      <span className="font-semibold text-blue-600 dark:text-blue-400">
+                      <span className="font-semibold text-black dark:text-white">
                         {biSalesMetrics.prepaidSharePct.toFixed(1)}%
                       </span>{' '}
                       {currencyCfg.prepaidRailLabel} ·{' '}
-                      <span className="font-semibold text-amber-600 dark:text-amber-400">
+                      <span className="font-semibold text-warn">
                         {biSalesMetrics.codSharePct.toFixed(1)}%
                       </span>{' '}
                       COD
@@ -4909,7 +4917,7 @@ export default function App() {
                             : 'text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                         }`}
                       >
-                        High Risk Customers ({biAnalysis.summary.highRiskCustomers})
+                        High risk customers ({biAnalysis.summary.highRiskCustomers})
                       </button>
                       <button
                         type="button"
@@ -4920,7 +4928,7 @@ export default function App() {
                             : 'text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                         }`}
                       >
-                        Recent Orders
+                        Recent orders
                       </button>
                       <button
                         type="button"
@@ -4949,7 +4957,7 @@ export default function App() {
                     }
                     className="text-xs font-medium text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
                   >
-                    See All
+                    See all
                   </button>
                 </div>
 
@@ -4961,10 +4969,10 @@ export default function App() {
                           <th className="py-3 px-5 font-medium">Customer</th>
                           <th className="py-3 px-4 font-medium text-right">Orders</th>
                           <th className="py-3 px-4 font-medium text-right">Returns</th>
-                          <th className="py-3 px-4 font-medium text-right">Refund Amount</th>
-                          <th className="py-3 px-4 font-medium text-right">Risk Score</th>
-                          <th className="py-3 px-4 font-medium">Return History</th>
-                          <th className="py-3 px-4 font-medium">Next Step</th>
+                          <th className="py-3 px-4 font-medium text-right">Refund amount</th>
+                          <th className="py-3 px-4 font-medium text-right">Risk score</th>
+                          <th className="py-3 px-4 font-medium">Return history</th>
+                          <th className="py-3 px-4 font-medium">Next step</th>
                           <th className="py-3 px-5 font-medium text-right">Action</th>
                         </tr>
                       </thead>
@@ -4994,27 +5002,17 @@ export default function App() {
                               <td className="py-3 px-5 font-mono font-medium text-black dark:text-white">
                                 {cust.customerId}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                                 {cust.orders}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right text-amber-600 dark:text-amber-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right text-warn">
                                 {cust.returns} ({(cust.returnRate * 100).toFixed(1)}%)
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-[#EF4444] dark:text-red-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-bad">
                                 {formatCurrency(cust.refundValue)}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold">
-                                <span
-                                  className={
-                                    cust.riskLevel === 'High'
-                                      ? 'text-[#EF4444] dark:text-red-400'
-                                      : cust.riskLevel === 'Medium'
-                                      ? 'text-amber-600 dark:text-amber-400'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
-                                  }
-                                >
-                                  {cust.riskScore} ({cust.riskLevel})
-                                </span>
+                              <td className="py-3 px-4 text-right">
+                                <RiskScore score={cust.riskScore ?? 0} level={cust.riskLevel} />
                               </td>
                               <td className="py-3 px-4 text-neutral-500 dark:text-neutral-400 max-w-xs truncate">
                                 {cust.riskReasons}
@@ -5043,11 +5041,11 @@ export default function App() {
                       <thead>
                         <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400">
                           <th className="py-3 px-5 font-medium">Order ID</th>
-                          <th className="py-3 px-4 font-medium">Order Date</th>
+                          <th className="py-3 px-4 font-medium">Order date</th>
                           <th className="py-3 px-4 font-medium">Customer</th>
-                          <th className="py-3 px-4 font-medium">Payment Mode</th>
-                          <th className="py-3 px-4 font-medium text-right">Order Value</th>
-                          <th className="py-3 px-5 font-medium">Order Status</th>
+                          <th className="py-3 px-4 font-medium">Payment mode</th>
+                          <th className="py-3 px-4 font-medium text-right">Order value</th>
+                          <th className="py-3 px-5 font-medium">Order status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
@@ -5082,8 +5080,8 @@ export default function App() {
                                 <span
                                   className={
                                     isCod
-                                      ? 'text-amber-600 dark:text-amber-400'
-                                      : 'text-blue-600 dark:text-blue-400'
+                                      ? 'text-warn'
+                                      : 'text-black dark:text-white'
                                   }
                                 >
                                   {ord.paymentMode}
@@ -5093,8 +5091,8 @@ export default function App() {
                                 <span
                                   className={
                                     isLoss
-                                      ? 'text-[#EF4444] dark:text-red-400'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
+                                      ? 'text-bad'
+                                      : 'text-good'
                                   }
                                 >
                                   {formatCurrency(ord.orderValue)}
@@ -5117,9 +5115,9 @@ export default function App() {
                         <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400">
                           <th className="py-3 px-5 font-medium">{currencyCfg.postalLabel}</th>
                           <th className="py-3 px-4 font-medium text-right">Orders</th>
-                          <th className="py-3 px-4 font-medium text-right">RTO Orders</th>
+                          <th className="py-3 px-4 font-medium text-right">RTO orders</th>
                           <th className="py-3 px-4 font-medium text-right">RTO %</th>
-                          <th className="py-3 px-5 font-medium">Next Step</th>
+                          <th className="py-3 px-5 font-medium">Next step</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
@@ -5141,20 +5139,20 @@ export default function App() {
                               <td className="py-3 px-5 font-mono font-medium text-black dark:text-white">
                                 {pin.pincode}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                                 {pin.orders}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-[#EF4444] dark:text-red-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-bad">
                                 {pin.rtoOrders}
                               </td>
                               <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold">
                                 <span
                                   className={
                                     isElevated
-                                      ? 'text-[#EF4444] dark:text-red-400'
+                                      ? 'text-bad'
                                       : rtoPct > 0
-                                      ? 'text-amber-600 dark:text-amber-400'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
+                                      ? 'text-warn'
+                                      : 'text-good'
                                   }
                                 >
                                   {rtoPct.toFixed(1)}%
@@ -5178,7 +5176,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowProfitSimulator((prev) => !prev)}
-                  className="px-3.5 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer"
                 >
                   {showProfitSimulator
                     ? 'Hide Shipping Cost & Profit Calculator'
@@ -5187,11 +5185,11 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowDeepDiveCharts((prev) => !prev)}
-                  className="px-3.5 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg transition-colors cursor-pointer"
                 >
                   {showDeepDiveCharts
-                    ? 'Hide Weekly RTO & Prepaid vs COD Report'
-                    : 'Weekly RTO & Prepaid vs COD Report'}
+                    ? 'Hide prepaid vs COD report'
+                    : 'Prepaid vs COD report'}
                 </button>
               </div>
 
@@ -5236,11 +5234,6 @@ export default function App() {
 
               {showDeepDiveCharts && (
                 <div className="space-y-5">
-                  <WeeklyRtoTrendChart
-                    orders={biAnalysis.orders}
-                    rtoAlertThreshold={profile.rtoAlertThreshold || 20}
-                    theme={theme}
-                  />
                   <AnalystCohortMatrix
                     orders={biAnalysis.orders}
                     customers={biAnalysis.customers}
@@ -5259,13 +5252,13 @@ export default function App() {
               <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-xl overflow-hidden">
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Total Customers
+                    Total customers
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-blue-600 dark:text-blue-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {analysis.customers.length.toLocaleString()}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-[#16A34A] dark:text-emerald-400">
+                    <span className="font-semibold text-good">
                       {marketPulse.repeatCustomers.toLocaleString()}
                     </span>{' '}
                     repeat customers ({marketPulse.repeatPurchaseRatePct.toFixed(1)}%)
@@ -5274,17 +5267,17 @@ export default function App() {
 
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    High Risk Customers
+                    High risk customers
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#EF4444] dark:text-red-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {analysis.summary.highRiskCustomers.toLocaleString()}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    <span className="font-semibold text-warn">
                       {analysis.summary.mediumRiskCustomers.toLocaleString()}
                     </span>{' '}
                     medium ·{' '}
-                    <span className="font-semibold text-[#16A34A] dark:text-emerald-400">
+                    <span className="font-semibold text-good">
                       {analysis.summary.lowRiskCustomers.toLocaleString()}
                     </span>{' '}
                     low
@@ -5293,17 +5286,17 @@ export default function App() {
 
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Total Refund Amount
+                    Total refund amount
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#EF4444] dark:text-red-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(analysis.summary.refundValue)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-[#EF4444] dark:text-red-400">
+                    <span className="font-semibold text-bad">
                       {analysis.summary.refundOrders.toLocaleString()}
                     </span>{' '}
                     refunds ·{' '}
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    <span className="font-semibold text-warn">
                       {analysis.summary.returnOrders.toLocaleString()}
                     </span>{' '}
                     returns
@@ -5312,9 +5305,9 @@ export default function App() {
 
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Same Phone or Address
+                    Same phone or address
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {
                       analysis.customers.filter(
                         (c) =>
@@ -5388,10 +5381,10 @@ export default function App() {
                     <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-0.5 rounded-lg">
                       {(
                         [
-                          { id: 'all', label: 'All Views' },
-                          { id: 'unreviewed_high', label: 'Unreviewed High' },
-                          { id: 'rings', label: 'Identity Rings' },
-                          { id: 'cod_restricted', label: 'Prepaid Only' },
+                          { id: 'all', label: 'All views' },
+                          { id: 'unreviewed_high', label: 'Unreviewed high' },
+                          { id: 'rings', label: 'Identity rings' },
+                          { id: 'cod_restricted', label: 'Prepaid only' },
                         ] as const
                       ).map((view) => (
                         <button
@@ -5436,7 +5429,7 @@ export default function App() {
                       }}
                       className="px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap transition-colors"
                     >
-                      WhatsApp List CSV
+                      WhatsApp list CSV
                     </button>
                     <button
                       type="button"
@@ -5450,7 +5443,7 @@ export default function App() {
                       }}
                       className="px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap transition-colors"
                     >
-                      Ad Exclusion CSV
+                      Ad exclusion CSV
                     </button>
                   </div>
                 </div>
@@ -5464,9 +5457,9 @@ export default function App() {
                           [
                             { key: 'orders', label: 'Orders' },
                             { key: 'returns', label: 'Returns' },
-                            { key: 'refundValue', label: 'Refund Amount' },
-                            { key: 'spend', label: 'Total Spend' },
-                            { key: 'riskScore', label: 'Risk Score' },
+                            { key: 'refundValue', label: 'Refund amount' },
+                            { key: 'spend', label: 'Total spend' },
+                            { key: 'riskScore', label: 'Risk score' },
                           ] as const
                         ).map((col) => (
                           <SortableHeaderCell
@@ -5486,7 +5479,7 @@ export default function App() {
                             }
                           />
                         ))}
-                        <th className="py-3 px-4 font-medium">Next Step</th>
+                        <th className="py-3 px-4 font-medium">Next step</th>
                         <th className="py-3 px-5 font-medium text-right">Action</th>
                       </tr>
                     </thead>
@@ -5524,30 +5517,20 @@ export default function App() {
                                   {maskAddress(cust.addresses[0] || 'None', piiMaskingEnabled)}
                                 </div>
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                                 {cust.orders}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right text-amber-600 dark:text-amber-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right text-warn">
                                 {cust.returns} ({(cust.returnRate * 100).toFixed(1)}%)
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-[#EF4444] dark:text-red-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-bad">
                                 {cust.refunds} ({formatCurrency(cust.refundValue)})
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                              <td className="py-3 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                                 {formatCurrency(cust.spend)}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold">
-                                <span
-                                  className={
-                                    cust.riskLevel === 'High'
-                                      ? 'text-[#EF4444] dark:text-red-400'
-                                      : cust.riskLevel === 'Medium'
-                                      ? 'text-amber-600 dark:text-amber-400'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
-                                  }
-                                >
-                                  {cust.riskScore} ({cust.riskLevel})
-                                </span>
+                              <td className="py-3 px-4 text-right">
+                                <RiskScore score={cust.riskScore ?? 0} level={cust.riskLevel} />
                               </td>
                               <td className="py-3 px-4">
                                 <div className="font-medium text-black dark:text-white">
@@ -5584,7 +5567,7 @@ export default function App() {
                         onClick={() => setVisibleCustomerLimit((prev) => prev + 500)}
                         className="px-3 py-1 font-mono font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] text-black dark:text-white rounded-md cursor-pointer"
                       >
-                        Load 500 More
+                        Load 500 more
                       </button>
                       <button
                         type="button"
@@ -5607,9 +5590,9 @@ export default function App() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-xl overflow-hidden">
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    COD Order Share
+                    COD order share
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-blue-600 dark:text-blue-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {(
                       (analysis.summary.codOrders /
                         Math.max(analysis.summary.totalOrders, 1)) *
@@ -5629,7 +5612,7 @@ export default function App() {
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
                     COD RTO %
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {(
                       (analysis.summary.codRtoOrders /
                         Math.max(analysis.summary.codOrders, 1)) *
@@ -5638,7 +5621,7 @@ export default function App() {
                     %
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    <span className="font-semibold text-warn">
                       {analysis.summary.codRtoOrders.toLocaleString()}
                     </span>{' '}
                     COD RTO orders
@@ -5649,7 +5632,7 @@ export default function App() {
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
                     Highest RTO {currencyCfg.postalLabel}
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#EF4444] dark:text-red-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {highestRiskZoneSelection.zone?.pincode || 'None'}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
@@ -5663,7 +5646,7 @@ export default function App() {
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
                     High RTO {currencyCfg.postalLabel}s
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#EF4444] dark:text-red-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {
                       analysis.pincodes.filter(
                         (p) =>
@@ -5712,9 +5695,9 @@ export default function App() {
                     <div className="flex items-center border border-neutral-200 dark:border-neutral-800 rounded-lg p-0.5 text-xs">
                       {(
                         [
-                          { id: 'ALL', label: 'All Pincodes' },
+                          { id: 'ALL', label: 'All pincodes' },
                           { id: 'RELIABLE_30', label: '30+ Orders (Reliable)' },
-                          { id: 'HIGH_RTO', label: 'High RTO Only' },
+                          { id: 'HIGH_RTO', label: 'High RTO only' },
                         ] as const
                       ).map((f) => (
                         <button
@@ -5753,7 +5736,7 @@ export default function App() {
                       }}
                       className="px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap transition-colors"
                     >
-                      Download Blocklist CSV
+                      Download blocklist CSV
                     </button>
                   </div>
                 </div>
@@ -5766,8 +5749,8 @@ export default function App() {
                         {(
                           [
                             { key: 'orders', label: 'Orders' },
-                            { key: 'codOrders', label: 'COD Orders' },
-                            { key: 'rtoOrders', label: 'RTO Orders' },
+                            { key: 'codOrders', label: 'COD orders' },
+                            { key: 'rtoOrders', label: 'RTO orders' },
                             { key: 'returnedOrders', label: 'Returns' },
                             { key: 'totalValue', label: `Total Sales (${currencyCfg.code})` },
                             { key: 'rtoRate', label: 'RTO %' },
@@ -5790,7 +5773,7 @@ export default function App() {
                             }
                           />
                         ))}
-                        <th className="py-3 px-5 font-medium">Next Step</th>
+                        <th className="py-3 px-5 font-medium">Next step</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
@@ -5822,35 +5805,35 @@ export default function App() {
                               <div className="flex items-center gap-2">
                                 <span>{pin.pincode}</span>
                                 {pin.orders < 30 && (
-                                  <span className="px-1.5 py-0.5 text-[10px] font-sans font-normal border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 rounded">
+                                  <span className="px-1.5 py-0.5 text-[11px] font-sans font-normal border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 rounded">
                                     Low Sample (&lt;30)
                                   </span>
                                 )}
                               </div>
                             </td>
-                            <td className="py-3 px-3.5 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                            <td className="py-3 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                               {pin.orders}
                             </td>
-                            <td className="py-3 px-3.5 font-mono tabular-nums text-right text-amber-600 dark:text-amber-400">
+                            <td className="py-3 px-4 font-mono tabular-nums text-right text-warn">
                               {pin.codOrders} ({codSharePct.toFixed(1)}%)
                             </td>
-                            <td className="py-3 px-3.5 font-mono tabular-nums text-right font-semibold text-[#EF4444] dark:text-red-400">
+                            <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold text-bad">
                               {pin.rtoOrders}
                             </td>
-                            <td className="py-3 px-3.5 font-mono tabular-nums text-right text-amber-600 dark:text-amber-400">
+                            <td className="py-3 px-4 font-mono tabular-nums text-right text-warn">
                               {pin.returnedOrders}
                             </td>
-                            <td className="py-3 px-3.5 font-mono tabular-nums text-right text-blue-600 dark:text-blue-400">
+                            <td className="py-3 px-4 font-mono tabular-nums text-right text-black dark:text-white">
                               {formatCurrency(pin.totalValue)}
                             </td>
-                            <td className="py-3 px-3.5 font-mono tabular-nums text-right">
+                            <td className="py-3 px-4 font-mono tabular-nums text-right">
                               <span
                                 className={`font-semibold ${
                                   isElevated
-                                    ? 'text-[#EF4444] dark:text-red-400'
+                                    ? 'text-bad'
                                     : rtoPct > 0
-                                    ? 'text-amber-600 dark:text-amber-400'
-                                    : 'text-[#16A34A] dark:text-emerald-400'
+                                    ? 'text-warn'
+                                    : 'text-good'
                                 }`}
                               >
                                 {rtoPct.toFixed(1)}%
@@ -5881,9 +5864,9 @@ export default function App() {
               <div className="grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-xl overflow-hidden">
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Total Order Value
+                    Total order value
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-blue-600 dark:text-blue-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(filteredLedgerTotals.gross)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
@@ -5896,13 +5879,13 @@ export default function App() {
 
                 <div className="p-5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Delivered Order Value
+                    Delivered order value
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#16A34A] dark:text-emerald-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(filteredLedgerTotals.netInflow)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-[#16A34A] dark:text-emerald-400">
+                    <span className="font-semibold text-good">
                       {(
                         (filteredLedgerTotals.netInflow /
                           Math.max(filteredLedgerTotals.gross, 1)) *
@@ -5918,11 +5901,11 @@ export default function App() {
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
                     Returns &amp; RTO Value
                   </div>
-                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#EF4444] dark:text-red-400">
+                  <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-black dark:text-white">
                     {formatCurrency(filteredLedgerTotals.lossOutflow)}
                   </div>
                   <div className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-mono">
-                    <span className="font-semibold text-[#EF4444] dark:text-red-400">
+                    <span className="font-semibold text-bad">
                       {(
                         (filteredLedgerTotals.lossOutflow /
                           Math.max(filteredLedgerTotals.gross, 1)) *
@@ -5936,7 +5919,7 @@ export default function App() {
 
                 <div className="p-5 flex flex-col justify-between">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Add or Upload Orders
+                    Add or upload orders
                   </div>
                   <button
                     type="button"
@@ -6001,22 +5984,22 @@ export default function App() {
                             <td className="py-2 px-4 font-sans text-neutral-700 dark:text-neutral-300">
                               {entry.fileName}
                             </td>
-                            <td className="py-2 px-4 text-right font-semibold text-[#16A34A] dark:text-emerald-400">
+                            <td className="py-2 px-4 text-right font-semibold text-good">
                               {entry.qualityScore !== undefined ? `${entry.qualityScore}%` : '—'}
                             </td>
-                            <td className="py-2 px-4 text-right text-blue-600 dark:text-blue-400">
+                            <td className="py-2 px-4 text-right text-black dark:text-white">
                               {entry.rowsAccepted.toLocaleString()} / {entry.rowsRead.toLocaleString()}
                             </td>
                             <td className="py-2 px-4 text-right text-neutral-700 dark:text-neutral-300">
                               {entry.repairedValueCount}
                             </td>
-                            <td className="py-2 px-4 text-right text-amber-600 dark:text-amber-400">
+                            <td className="py-2 px-4 text-right text-warn">
                               {entry.duplicatesRemoved}
                               {entry.conflictingDuplicates > 0
                                 ? ` (${entry.conflictingDuplicates} conflict)`
                                 : ''}
                             </td>
-                            <td className="py-2 px-4 text-right text-[#EF4444] dark:text-red-400">
+                            <td className="py-2 px-4 text-right text-bad">
                               {entry.rowsQuarantined}
                             </td>
                           </tr>
@@ -6066,7 +6049,7 @@ export default function App() {
                     <div className="flex items-center border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-0.5 rounded-lg">
                       {(
                         [
-                          { id: 'all', label: 'All Dates' },
+                          { id: 'all', label: 'All dates' },
                           { id: '30d', label: '30d' },
                           { id: '7d', label: '7d' },
                         ] as const
@@ -6131,9 +6114,9 @@ export default function App() {
                         />
                         <th className="py-3 px-4 font-medium">Customer</th>
                         <th className="py-3 px-4 font-medium">{currencyCfg.postalLabel}</th>
-                        <th className="py-3 px-4 font-medium">Payment Mode</th>
+                        <th className="py-3 px-4 font-medium">Payment mode</th>
                         <SortableHeaderCell
-                          label="Order Value"
+                          label="Order value"
                           align="right"
                           active={orderSort.key === 'orderValue'}
                           direction={orderSort.key === 'orderValue' ? orderSort.dir : 'desc'}
@@ -6144,7 +6127,7 @@ export default function App() {
                             }))
                           }
                         />
-                        <th className="py-3 px-4 font-medium">Order Status</th>
+                        <th className="py-3 px-4 font-medium">Order status</th>
                         <SortableHeaderCell
                           label="Risk Score"
                           align="right"
@@ -6197,8 +6180,8 @@ export default function App() {
                                 <span
                                   className={
                                     isCod
-                                      ? 'text-amber-600 dark:text-amber-400 font-medium'
-                                      : 'text-blue-600 dark:text-blue-400 font-medium'
+                                      ? 'text-warn font-medium'
+                                      : 'text-black dark:text-white font-medium'
                                   }
                                 >
                                   {ord.paymentMode}
@@ -6208,8 +6191,8 @@ export default function App() {
                                 <span
                                   className={
                                     isLoss
-                                      ? 'text-[#EF4444] dark:text-red-400'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
+                                      ? 'text-bad'
+                                      : 'text-good'
                                   }
                                 >
                                   {formatCurrency(ord.orderValue)}
@@ -6219,12 +6202,12 @@ export default function App() {
                                 <div
                                   className={`font-medium ${
                                     isRto
-                                      ? 'text-amber-600 dark:text-amber-400'
+                                      ? 'text-warn'
                                       : isRet
-                                      ? 'text-[#EF4444] dark:text-red-400'
+                                      ? 'text-bad'
                                       : isCanc
                                       ? 'text-neutral-500'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
+                                      : 'text-good'
                                   }`}
                                 >
                                   {ord.orderStatus}
@@ -6236,18 +6219,8 @@ export default function App() {
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3 px-4 font-mono tabular-nums text-right font-semibold">
-                                <span
-                                  className={
-                                    ord.riskLevel === 'High'
-                                      ? 'text-[#EF4444] dark:text-red-400'
-                                      : ord.riskLevel === 'Medium'
-                                      ? 'text-amber-600 dark:text-amber-400'
-                                      : 'text-[#16A34A] dark:text-emerald-400'
-                                  }
-                                >
-                                  {ord.riskScore ?? 0} ({ord.riskLevel})
-                                </span>
+                              <td className="py-3 px-4 text-right">
+                                <RiskScore score={ord.riskScore ?? 0} level={ord.riskLevel} />
                               </td>
                               <td className="py-3 px-5 text-right">
                                 <div className="inline-flex items-center justify-end gap-1.5">
@@ -6295,7 +6268,7 @@ export default function App() {
                         onClick={() => setVisibleOrderLimit((prev) => prev + 500)}
                         className="px-3 py-1 font-mono font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] text-black dark:text-white rounded-md cursor-pointer"
                       >
-                        Load 500 More
+                        Load 500 more
                       </button>
                       <button
                         type="button"
@@ -6329,7 +6302,7 @@ export default function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">
-                          Store Name
+                          Store name
                         </label>
                         <input
                           type="text"
@@ -6343,7 +6316,7 @@ export default function App() {
                       </div>
                       <div>
                         <label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">
-                          Manager Name
+                          Manager name
                         </label>
                         <input
                           type="text"
@@ -6361,7 +6334,7 @@ export default function App() {
                       <div>
                         <label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">
                           High Risk Customer Score:{' '}
-                          <span className="font-mono font-semibold text-[#EF4444] dark:text-red-400">
+                          <span className="font-mono font-semibold text-bad">
                             {profile.highRiskThreshold}/100
                           </span>
                         </label>
@@ -6384,7 +6357,7 @@ export default function App() {
                       <div>
                         <label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">
                           High RTO {currencyCfg.postalLabel} Limit:{' '}
-                          <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
+                          <span className="font-mono font-semibold text-warn">
                             {profile.rtoAlertThreshold}%
                           </span>
                         </label>
@@ -6423,7 +6396,7 @@ export default function App() {
                         disabled={!rolePermissions.canEditRules}
                         className="px-4 py-1.5 text-xs font-medium text-white bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg cursor-pointer whitespace-nowrap transition-colors disabled:opacity-40"
                       >
-                        Save Settings
+                        Save settings
                       </button>
                     </div>
                   </form>
@@ -6445,7 +6418,7 @@ export default function App() {
                         onClick={requestBrowserPushPermission}
                         className="px-2.5 py-1 text-xs font-medium border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900 rounded-lg cursor-pointer whitespace-nowrap"
                       >
-                        Test Alert
+                        Test alert
                       </button>
                     </div>
 
@@ -6478,7 +6451,7 @@ export default function App() {
                                 className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border border-neutral-200 dark:border-neutral-800 hover:border-black dark:hover:border-white text-black dark:text-neutral-200 rounded cursor-pointer whitespace-nowrap"
                               >
                                 <Mail className="w-3 h-3" />
-                                <span>Send to Mail</span>
+                                <span>Send to mail</span>
                               </button>
                               {!n.read && (
                                 <button
@@ -6567,9 +6540,9 @@ export default function App() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-semibold text-black dark:text-white">
                     {!IS_PUBLIC_DEMO && hasFirebaseConfig() && user && db ? (
-                      <Cloud className="w-4 h-4 text-[#16A34A] dark:text-emerald-400" />
+                      <Cloud className="w-4 h-4 text-good" />
                     ) : user ? (
-                      <UserCircle className="w-4 h-4 text-[#16A34A] dark:text-emerald-400" />
+                      <UserCircle className="w-4 h-4 text-good" />
                     ) : (
                       <CloudOff className="w-4 h-4 text-neutral-500" />
                     )}
@@ -6594,7 +6567,7 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Export Full JSON</span>
+                    <span>Export full JSON</span>
                   </button>
                   {rolePermissions.canPurgeData && (
                     <>
@@ -6604,15 +6577,15 @@ export default function App() {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] hover:bg-neutral-50 dark:hover:bg-neutral-900 text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Clear Local Cache</span>
+                        <span>Clear local cache</span>
                       </button>
                       <button
                         type="button"
                         onClick={handlePurgeAllWorkspaceData}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/20 text-[#EF4444] dark:text-red-400 rounded-lg cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/20 text-bad rounded-lg cursor-pointer whitespace-nowrap"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>Purge All Data</span>
+                        <span>Purge all data</span>
                       </button>
                     </>
                   )}
@@ -6621,7 +6594,7 @@ export default function App() {
                     onClick={() => setIsAccountModalOpen(true)}
                     className="px-3 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] text-black dark:text-white rounded-lg cursor-pointer whitespace-nowrap"
                   >
-                    Switch Google Account
+                    Switch Google account
                   </button>
                   <button
                     type="button"
@@ -6639,7 +6612,7 @@ export default function App() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm font-semibold text-black dark:text-white">
-                      <ShieldCheck className="w-4 h-4 text-[#16A34A] dark:text-emerald-400" />
+                      <ShieldCheck className="w-4 h-4 text-good" />
                       <span>Data Retention Policy &amp; DPDP Archive Export</span>
                     </div>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400">
@@ -6756,7 +6729,7 @@ export default function App() {
                       <button
                         type="submit"
                         disabled={retentionSaving}
-                        className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#009655] hover:bg-[#008048] text-white cursor-pointer disabled:opacity-50"
+                        className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#009655] hover:bg-[#008048] text-white cursor-pointer disabled:opacity-50"
                       >
                         {retentionSaving ? 'Saving Retention…' : 'Save Retention Windows'}
                       </button>
@@ -6782,7 +6755,7 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <RtoiqLogo variant="full" className="h-3.5 w-auto" />
-                <span>Store Analytics</span>
+                <span>Store analytics</span>
               </span>
               {LEGAL_ROUTES.map((routeMeta) => (
                 <a
@@ -6809,7 +6782,7 @@ export default function App() {
                 onClick={() => setIsTutorialOpen(true)}
                 className="hover:text-black dark:hover:text-white underline underline-offset-4 cursor-pointer"
               >
-                Quick Guide
+                Quick guide
               </button>
             </div>
             <div className="flex items-center gap-4">
@@ -6875,7 +6848,7 @@ export default function App() {
             onClick={() => setActiveTab(item.id)}
             className={`min-h-[48px] flex items-center justify-center text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
               activeTab === item.id
-                ? 'text-black dark:text-white font-semibold border-t-2 border-black dark:border-white'
+                ? 'text-black dark:text-white border-t-2 border-accent'
                 : 'text-neutral-500 dark:text-neutral-400'
             }`}
           >
@@ -6886,7 +6859,7 @@ export default function App() {
 
       {isIntakeModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Add orders and import CSV"

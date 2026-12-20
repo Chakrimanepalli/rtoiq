@@ -109,13 +109,13 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
   }, [orders, customers]);
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121417]">
+    <section className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113]">
       {/* Left 7 Columns: Prepaid vs COD Comparison */}
       <div className="lg:col-span-7 flex flex-col justify-between">
         <div>
-          <div className="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800">
+          <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800">
             <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
-              Prepaid vs COD Order Performance
+              Prepaid vs COD order performance
             </h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
               Compare delivery, return, and RTO rates between Prepaid and Cash on Delivery orders
@@ -125,85 +125,85 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] text-neutral-500">
-                  <th className="py-2.5 px-3.5 font-medium">Payment Type</th>
-                  <th className="py-2.5 px-3.5 font-medium text-right">Orders</th>
-                  <th className="py-2.5 px-3.5 font-medium text-right">Total Sales</th>
-                  <th className="py-2.5 px-3.5 font-medium text-right">Delivered %</th>
-                  <th className="py-2.5 px-3.5 font-medium text-right">Returned</th>
-                  <th className="py-2.5 px-3.5 font-medium text-right">Refund Amount</th>
-                  <th className="py-2.5 px-3.5 font-medium text-right">RTO Orders</th>
+                <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-500">
+                  <th className="py-2.5 px-4 font-medium">Payment type</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Orders</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Total sales</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Delivered %</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Returned</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Refund amount</th>
+                  <th className="py-2.5 px-4 font-medium text-right">RTO orders</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 font-mono tabular-nums">
                 <tr>
-                  <td className="py-2.5 px-3.5 font-sans font-semibold text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 font-sans font-semibold text-neutral-900 dark:text-white">
                     Prepaid ({prepaidLabel})
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.prepaid.count}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {formatCurrency(stats.prepaid.gmv)}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.prepaid.deliveredPct.toFixed(1)}%
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.prepaid.retCount} ({stats.prepaid.retPct.toFixed(1)}%)
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {formatCurrency(stats.prepaid.refGmv)}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.prepaid.rtoCount} ({stats.prepaid.rtoPct.toFixed(1)}%)
                   </td>
                 </tr>
 
                 <tr>
-                  <td className="py-2.5 px-3.5 font-sans font-semibold text-neutral-900 dark:text-white">
-                    Cash on Delivery (COD)
+                  <td className="py-2.5 px-4 font-sans font-semibold text-neutral-900 dark:text-white">
+                    Cash on delivery (COD)
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.cod.count}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {formatCurrency(stats.cod.gmv)}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.cod.deliveredPct.toFixed(1)}%
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-700 dark:text-neutral-300">
+                  <td className="py-2.5 px-4 text-right text-neutral-700 dark:text-neutral-300">
                     {stats.cod.retCount} ({stats.cod.retPct.toFixed(1)}%)
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {formatCurrency(stats.cod.refGmv)}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-amber-700 dark:text-amber-400 font-semibold">
+                  <td className="py-2.5 px-4 text-right text-warn font-semibold">
                     {stats.cod.rtoCount} ({stats.cod.rtoPct.toFixed(1)}%)
                   </td>
                 </tr>
 
-                <tr className="bg-[#FAF9F6] dark:bg-[#0B0C0E] font-semibold">
-                  <td className="py-2.5 px-3.5 font-sans text-neutral-900 dark:text-white">
-                    All Store Orders
+                <tr className="bg-neutral-50 dark:bg-neutral-950 font-semibold">
+                  <td className="py-2.5 px-4 font-sans text-neutral-900 dark:text-white">
+                    All store orders
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {stats.all.count}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {formatCurrency(stats.all.gmv)}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {stats.all.deliveredPct.toFixed(1)}%
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-neutral-100">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-neutral-100">
                     {stats.all.retCount} ({stats.all.retPct.toFixed(1)}%)
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-[#C83E2B] dark:text-red-400">
+                  <td className="py-2.5 px-4 text-right text-bad">
                     {formatCurrency(stats.all.refGmv)}
                   </td>
-                  <td className="py-2.5 px-3.5 text-right text-neutral-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right text-neutral-900 dark:text-white">
                     {stats.all.rtoCount} ({stats.all.rtoPct.toFixed(1)}%)
                   </td>
                 </tr>
@@ -213,7 +213,7 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
         </div>
 
         {stats.top1 && (
-          <div className="px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-[#FAF9F6] dark:bg-[#0B0C0E] text-xs">
+          <div className="px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-xs">
             <span className="font-semibold text-neutral-900 dark:text-white">
               Store Tip:{' '}
             </span>
@@ -223,11 +223,11 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
                 {stats.top1.customerId}
               </span>{' '}
               accounts for{' '}
-              <span className="font-mono font-semibold text-[#C83E2B] dark:text-red-400">
+              <span className="font-mono font-semibold text-bad">
                 {stats.top1ReturnShare.toFixed(1)}% of all returns
               </span>{' '}
               and{' '}
-              <span className="font-mono font-semibold text-[#C83E2B] dark:text-red-400">
+              <span className="font-mono font-semibold text-bad">
                 {stats.top1RefundShare.toFixed(1)}% of total refunds
               </span>
               .
@@ -271,7 +271,7 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
               <span className="text-neutral-600 dark:text-neutral-400">
                 RTO Undelivered Value ({stats.all.rtoCount} orders)
               </span>
-              <span className="font-mono tabular-nums text-amber-700 dark:text-amber-400">
+              <span className="font-mono tabular-nums text-warn">
                 {formatCurrency(stats.rtoLossGmv)}
               </span>
             </div>
@@ -280,14 +280,14 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
               <span className="text-neutral-600 dark:text-neutral-400">
                 Refunded Order Value ({stats.all.refCount} orders, same total as Order Summary)
               </span>
-              <span className="font-mono tabular-nums text-[#C83E2B] dark:text-red-400">
+              <span className="font-mono tabular-nums text-bad">
                 {formatCurrency(stats.cashRefundGmv)}
               </span>
             </div>
 
             <div className="py-2.5 flex items-center justify-between">
               <span className="text-neutral-600 dark:text-neutral-400">
-                Cancelled Order Value
+                Cancelled order value
               </span>
               <span className="font-mono tabular-nums text-neutral-600 dark:text-neutral-400">
                 {formatCurrency(stats.cancelledGmv)}
@@ -296,9 +296,9 @@ export const AnalystCohortMatrix: React.FC<Props> = ({
 
             <div className="py-3 flex items-center justify-between font-semibold">
               <span className="text-neutral-900 dark:text-white">
-                Delivered Sales Revenue
+                Delivered sales revenue
               </span>
-              <span className="font-mono tabular-nums text-sm text-[#16A34A] dark:text-emerald-400">
+              <span className="font-mono tabular-nums text-sm text-good">
                 {formatCurrency(stats.netRetainedGmv)}
               </span>
             </div>
