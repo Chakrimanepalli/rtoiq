@@ -475,6 +475,7 @@ export class MemorySaasDataStore implements SaasDataStore {
     this.invoiceSequences.clear();
     this.usage.clear();
     this.streamTickets.clear();
+    this.trialClaims.clear();
   }
 
   async ping() {

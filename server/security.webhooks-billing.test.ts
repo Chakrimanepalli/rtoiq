@@ -46,7 +46,14 @@ describe('Security: Webhooks, SSRF, Credentials Encryption & Razorpay Billing', 
   });
 
   it('blocks SSRF targets, encrypts credentials at rest, and masks secrets in API responses', async () => {
-    const app = createApiApp();
+    // No real DNS in tests: the test store resolves to a public Shopify address,
+    // internal-looking names resolve to a private one (which must be blocked).
+    const app = createApiApp({
+      dnsLookupFn: async (host: string) =>
+        host.endsWith('.myshopify.com')
+          ? [{ address: '23.227.38.74', family: 4 }]
+          : [{ address: '10.0.0.9', family: 4 }],
+    });
     const store = getDataStore();
 
     const sess = await request(app)
