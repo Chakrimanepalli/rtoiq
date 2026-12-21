@@ -190,13 +190,13 @@ export const LegalComplianceModal: React.FC<Props> = ({
                 </button>
               </div>
 
-              {/* Curated Top 8 Global Markets Table */}
+              {/* Live market (India only; other markets are not offered) */}
               <div>
                 <h3 className="text-sm font-semibold text-neutral-900 dark:text-white mb-2">
-                  Supported High-ROI Global Markets &amp; Regional Risk Playbook
+                  Supported market and risk playbook
                 </h3>
                 <p className="text-xs text-neutral-500 mb-3">
-                  RTOIQ is purpose-built for the 8 global e-commerce markets where COD doorstep refusals (RTO) or post-delivery return abuse create the highest merchant losses:
+                  RTOIQ is live for Indian online sellers, where cash-on-delivery refusals (RTO) cause the biggest losses:
                 </p>
 
                 <div className="border border-neutral-200 dark:border-neutral-800 overflow-x-auto">
@@ -221,54 +221,6 @@ export const LegalComplianceModal: React.FC<Props> = ({
                           WhatsApp confirmation before dispatch + UPI digital checkout incentives
                         </td>
                         <td className="py-2.5 px-3 font-mono text-[11px]">DPDP Act 2023</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-3 font-mono font-semibold text-neutral-900 dark:text-white">
-                          UAE (AED) &amp; Saudi (SAR)
-                        </td>
-                        <td className="py-2.5 px-3 text-amber-700 dark:text-amber-400 font-medium">
-                          High COD &amp; RTO
-                        </td>
-                        <td className="py-2.5 px-3">
-                          High-AOV COD gating + National/Makani address verification + Apple Pay/Mada
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-[11px]">UAE / KSA PDPL</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-3 font-mono font-semibold text-neutral-900 dark:text-white">
-                          Brazil (BRL R$) &amp; Indonesia (IDR Rp)
-                        </td>
-                        <td className="py-2.5 px-3 text-amber-700 dark:text-amber-400 font-medium">
-                          High COD &amp; RTO
-                        </td>
-                        <td className="py-2.5 px-3">
-                          Convert outer-zone COD/Boleto orders to PIX / QRIS / GoPay
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-[11px]">LGPD / UU PDP</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-3 font-mono font-semibold text-neutral-900 dark:text-white">
-                          United States (USD $) &amp; UK (GBP £)
-                        </td>
-                        <td className="py-2.5 px-3 text-[#C83E2B] dark:text-red-400 font-medium">
-                          Serial Returns &amp; Wardrobing
-                        </td>
-                        <td className="py-2.5 px-3">
-                          Flag &gt;50% return-rate buyers for warehouse inspection &amp; exchange-only credit
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-[11px]">CCPA / UK GDPR</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-3 font-mono font-semibold text-neutral-900 dark:text-white">
-                          European Union (EUR €)
-                        </td>
-                        <td className="py-2.5 px-3 text-[#C83E2B] dark:text-red-400 font-medium">
-                          BNPL &amp; 14-Day Return Abuse
-                        </td>
-                        <td className="py-2.5 px-3">
-                          Restrict post-delivery BNPL for repeat returners; require SEPA/iDEAL
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-[11px]">EU GDPR</td>
                       </tr>
                     </tbody>
                   </table>
