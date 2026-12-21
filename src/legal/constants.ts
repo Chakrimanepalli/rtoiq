@@ -13,8 +13,8 @@ export const LEGAL_DETAILS = {
   operatorLocation: 'Anakapalli, Andhra Pradesh' as string | null,
   effectiveDate: '21 December 2026',
   supportEmail: 'support@rtoiq.com',
-  privacyEmail: 'privacy@rtoiq.com',
-  securityEmail: 'security@rtoiq.com',
+  privacyEmail: 'support@rtoiq.com',
+  securityEmail: 'support@rtoiq.com',
 };
 
 export function describeOperator(): string {

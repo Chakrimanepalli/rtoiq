@@ -1,4 +1,4 @@
-Contact: mailto:security@rtoiq.com
+Contact: mailto:support@rtoiq.com
 Expires: 2027-11-21T23:59:59.000Z
 Preferred-Languages: en
 Canonical: https://www.rtoiq.com/.well-known/security.txt

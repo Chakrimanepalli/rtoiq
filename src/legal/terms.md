@@ -70,4 +70,4 @@ These Terms are governed by the laws of India. Please write to {{SUPPORT_EMAIL}}
 
 ## 11. Contact
 
-Support: {{SUPPORT_EMAIL}} · Privacy: {{PRIVACY_EMAIL}} · Security: {{SECURITY_EMAIL}}
+Email {{SUPPORT_EMAIL}} for support, privacy questions and security reports.

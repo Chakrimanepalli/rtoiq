@@ -161,8 +161,8 @@ export function getServerConfig(): ServerConfig {
     firebaseCheckRevoked:
       String(process.env.FIREBASE_AUTH_CHECK_REVOKED || '').trim().toLowerCase() === 'true',
     securityContactEmail:
-      String(process.env.SECURITY_CONTACT_EMAIL || 'security@rtoiq.com').trim() ||
-      'security@rtoiq.com',
+      String(process.env.SECURITY_CONTACT_EMAIL || 'support@rtoiq.com').trim() ||
+      'support@rtoiq.com',
     webhooksFailClosed,
     razorpayKeyId: String(process.env.RAZORPAY_KEY_ID || '').trim(),
     razorpayKeySecret: String(process.env.RAZORPAY_KEY_SECRET || '').trim(),
