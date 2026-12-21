@@ -143,6 +143,12 @@ export const WORLD_CURRENCIES: CurrencyConfig[] = [
   },
 ];
 
+/** Markets RTOIQ is live in. The others stay configured but are not offered. */
+export const LIVE_CURRENCY_CODES: CurrencyCode[] = ['INR'];
+export const LIVE_CURRENCIES: CurrencyConfig[] = WORLD_CURRENCIES.filter((c) =>
+  LIVE_CURRENCY_CODES.includes(c.code)
+);
+
 export function getCurrencyConfig(code: CurrencyCode): CurrencyConfig {
   return (
     WORLD_CURRENCIES.find((c) => c.code === code) ||
