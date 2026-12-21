@@ -23,7 +23,7 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `WEBHOOK_WORKER_INTERVAL_MS` | No | Queue claim poll interval in milliseconds (`default: 1000`). |
 | `RATE_LIMIT_*_MAX` | Optional | Override default window caps (`GENERAL`, `AUTH`, `CHECKOUT`, `EMAIL`, `WEBHOOK`, `EXPORT`, `SYNC`). |
 | `REQUIRE_WEBHOOK_SECRETS` | Prod auto | Defaults to `true` in staging/production. Forces `503` if webhook secret is missing. |
-| `SECURITY_CONTACT_EMAIL` | Recommended | Monitored disclosure email served in `/.well-known/security.txt` (defaults to `security@rtoiq.com`). |
+| `SECURITY_CONTACT_EMAIL` | Recommended | Monitored disclosure email served in `/.well-known/security.txt` (defaults to `support@rtoiq.com`). |
 
 ## Authentication & App Check (Firebase Admin)
 | Variable | Required in Prod | Description |
@@ -52,7 +52,8 @@ All runtime secrets are read server-side via `server/env.ts`. Never expose serve
 | `SENTRY_DSN` | Recommended | Sentry error DSN; PII/auth headers are scrubbed via `beforeSend`. |
 | `BACKUP_STORAGE_DRIVER` | No | `postgres_encrypted` (default) or `s3_presigned`. |
 | `S3_BACKUP_BUCKET` | Optional | Target bucket when `BACKUP_STORAGE_DRIVER=s3_presigned`. |
-| `ALERT_FROM_EMAIL` | Optional | Sender address for outbound risk alert emails. |
+| `ALERT_FROM_EMAIL` | Optional | Sender address for all RTOIQ emails (defaults to `support@rtoiq.com`). |
+| `REPLY_TO_EMAIL` | Optional | Reply-to address on all RTOIQ emails (defaults to `support@rtoiq.com`). |
 | `RESEND_API_KEY` | Optional | Resend HTTP API key for outbound risk alerts. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | Optional | SMTP transport fallback if Resend is not configured. |
 

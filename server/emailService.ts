@@ -57,8 +57,10 @@ export function getEmailTransportStatus() {
   const smtpUser = String(process.env.SMTP_USER || '').trim();
   const smtpPass = String(process.env.SMTP_PASS || '').trim();
   const fromEmail = String(
-    process.env.ALERT_FROM_EMAIL || smtpUser || 'alerts@rtoiq.com'
+    process.env.ALERT_FROM_EMAIL || smtpUser || 'support@rtoiq.com'
   ).trim();
+  // Replies to any RTOIQ email go to the one monitored inbox.
+  const replyToEmail = String(process.env.REPLY_TO_EMAIL || 'support@rtoiq.com').trim();
 
   const smtpReady = Boolean(smtpHost && smtpUser && smtpPass);
   const resendReady = Boolean(resendKey);
@@ -67,6 +69,7 @@ export function getEmailTransportStatus() {
     configured: resendReady || smtpReady,
     provider: resendReady ? ('resend' as const) : smtpReady ? ('smtp' as const) : ('none' as const),
     fromEmail,
+    replyToEmail,
     smtpHost: smtpHost ? smtpHost : '',
   };
 }
@@ -185,6 +188,7 @@ export async function dispatchAlertEmail(
         signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           from: status.fromEmail,
+          reply_to: status.replyToEmail,
           to: recipients,
           subject,
           html,
@@ -256,6 +260,7 @@ export async function dispatchAlertEmail(
       });
       const info = await transporter.sendMail({
         from: status.fromEmail,
+        replyTo: status.replyToEmail,
         to: recipients.join(', '),
         subject,
         text,
