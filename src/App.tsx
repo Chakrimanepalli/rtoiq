@@ -125,7 +125,7 @@ import {
   generate10kBenchmarkOrders,
 } from './utils/salesMetrics';
 import {
-  WORLD_CURRENCIES,
+  LIVE_CURRENCIES,
   CurrencyCode,
   getCurrencyConfig,
   formatMoney,
@@ -243,7 +243,7 @@ export default function App() {
   });
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(() => {
     const saved = localStorage.getItem('rs_currency') as CurrencyCode | null;
-    if (saved && WORLD_CURRENCIES.some((c) => c.code === saved)) {
+    if (saved && LIVE_CURRENCIES.some((c) => c.code === saved)) {
       return saved;
     }
     return 'INR';
@@ -3920,18 +3920,20 @@ export default function App() {
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {LIVE_CURRENCIES.length > 1 && (
           <select
             aria-label="Mobile currency selector"
             value={currencyCode}
             onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
             className="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-2 py-1.5 text-xs font-mono text-black dark:text-white rounded-lg cursor-pointer"
           >
-            {WORLD_CURRENCIES.map((c) => (
+            {LIVE_CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.code}
               </option>
             ))}
           </select>
+          )}
 
           <button
             type="button"
@@ -4276,18 +4278,22 @@ export default function App() {
 
                 {/* Currency & Theme Row */}
                 <div className="flex items-center justify-between gap-2">
+                  {LIVE_CURRENCIES.length > 1 ? (
                   <select
                     aria-label="Select store currency"
                     value={currencyCode}
                     onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
                     className="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-2 py-1 text-xs font-mono text-black dark:text-white cursor-pointer rounded-md"
                   >
-                    {WORLD_CURRENCIES.map((c) => (
+                    {LIVE_CURRENCIES.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.code} ({c.symbol.trim()})
                       </option>
                     ))}
                   </select>
+                  ) : (
+                    <span className="text-xs font-mono text-neutral-500 dark:text-neutral-400">India (₹)</span>
+                  )}
 
                   <div className="flex items-center gap-2">
                     <button

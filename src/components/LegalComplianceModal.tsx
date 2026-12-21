@@ -139,7 +139,7 @@ export const LegalComplianceModal: React.FC<Props> = ({
                     RTOIQ operates as an open COD &amp; RTO analytics workspace for evaluating order risk signals, identity rings, and courier delivery patterns.
                   </p>
                   <p>
-                    Consult the published pages below for full platform terms, data privacy practices, security disclosure contact (<span className="font-mono">/.well-known/security.txt</span>), and the Data Processing Addendum template.
+                    Consult the published pages below for full platform terms, data privacy practices, security disclosure contact (<span className="font-mono">/.well-known/security.txt</span>), and the Data Processing Addendum.
                   </p>
                 </div>
               )}

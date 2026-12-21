@@ -181,15 +181,19 @@ function parseEncryptedCredentials(rawEncrypted: string): Record<string, string>
 }
 
 // --- Zod Validation Schemas ---
+// RTOIQ is live for India only. Other currencies stay in the code but can't be
+// chosen for new organisations, workspaces or checkouts.
+const LIVE_CURRENCY_CODES = ['INR'] as const;
+
 const createTenantSchema = z.object({
   name: z.string().trim().min(2).max(100),
-  currency: z.enum(['INR', 'USD', 'AED', 'GBP', 'EUR']).optional(),
+  currency: z.enum(LIVE_CURRENCY_CODES).optional(),
 });
 
 const updateTenantSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   requireMfa: z.boolean().optional(),
-  defaultCurrency: z.enum(['INR', 'USD', 'AED', 'GBP', 'EUR']).optional(),
+  defaultCurrency: z.enum(LIVE_CURRENCY_CODES).optional(),
   retentionDaysOrders: z.number().int().min(30).max(1825).optional(),
   retentionDaysAudit: z.number().int().min(30).max(2555).optional(),
   retentionDaysWebhooks: z.number().int().min(7).max(365).optional(),
@@ -202,12 +206,12 @@ const dpdpConsentSchema = z.object({
 
 const workspaceCreateSchema = z.object({
   name: z.string().trim().min(2).max(100),
-  currencyCode: z.enum(['INR', 'USD', 'AED', 'GBP', 'EUR']).optional(),
+  currencyCode: z.enum(LIVE_CURRENCY_CODES).optional(),
 });
 
 const workspaceUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  currencyCode: z.enum(['INR', 'USD', 'AED', 'GBP', 'EUR']).optional(),
+  currencyCode: z.enum(LIVE_CURRENCY_CODES).optional(),
   highRiskThreshold: z.number().min(25).max(90).optional(),
   rtoAlertThreshold: z.number().min(5).max(80).optional(),
   highCodVerifyAmount: z.number().min(0).max(1_000_000).optional(),
@@ -314,14 +318,14 @@ const alertEmailSchema = z.object({
 const billingCheckoutSchema = z.object({
   planId: z.enum(['PRO', 'BUSINESS', 'ENTERPRISE']),
   billingCycle: z.enum(['MONTHLY', 'ANNUAL']).default('MONTHLY'),
-  currency: z.enum(['INR', 'USD']).default('INR'),
+  currency: z.enum(LIVE_CURRENCY_CODES).default('INR'),
   idempotencyKey: z.string().trim().max(128).optional(),
 });
 
 const billingVerifySchema = z.object({
   planId: z.enum(['PRO', 'BUSINESS', 'ENTERPRISE']),
   billingCycle: z.enum(['MONTHLY', 'ANNUAL']).default('MONTHLY'),
-  currency: z.enum(['INR', 'USD']).default('INR'),
+  currency: z.enum(LIVE_CURRENCY_CODES).default('INR'),
   razorpayOrderId: z.string().trim().max(128).optional().default(''),
   razorpaySubscriptionId: z.string().trim().max(128).optional().default(''),
   razorpayPaymentId: z.string().trim().min(4).max(128),
@@ -335,7 +339,7 @@ const billingCancelSchema = z.object({
 const billingChangePlanSchema = z.object({
   planId: z.enum(['FREE', 'PRO', 'BUSINESS', 'ENTERPRISE']),
   billingCycle: z.enum(['MONTHLY', 'ANNUAL']).default('MONTHLY'),
-  currency: z.enum(['INR', 'USD']).default('INR'),
+  currency: z.enum(LIVE_CURRENCY_CODES).default('INR'),
   idempotencyKey: z.string().trim().max(128).optional(),
 });
 

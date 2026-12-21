@@ -1,40 +1,73 @@
-<!-- REQUIRES LEGAL REVIEW -->
 # Terms of Service
 
-**Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://www.rtoiq.com`)
-**Service Operator:** Independent Product Operator of RTOIQ (`support@rtoiq.com` / `privacy@rtoiq.com`, pending corporate entity formalization prior to any commercial launch)
-**Legal Review Status:** Public-test draft pending qualified legal counsel review.
+**Effective:** {{EFFECTIVE_DATE}} · **Version:** {{VERSION}}
 
-## 1. Acceptance of Terms & Public-Test Notice
+RTOIQ (rtoiq.com) is run by {{OPERATOR}} ("we", "us"). RTOIQ is not a registered company. These Terms are an agreement between us and the business that creates an RTOIQ account ("you", "the Merchant").
 
-By registering an RTOIQ account, clicking to accept these Terms during signup, entering the workspace, or accessing our APIs (`/api/*`), you agree on behalf of yourself and your organization ("Merchant") to be bound by these Terms, the [Privacy Policy](/privacy), the [Workspace Access Policy](/refund-policy), and the [Data Processing Addendum](/dpa). Your acceptance timestamp and active terms version (`2026-11-21`) are recorded when you sign in.
+## 1. Accepting these Terms
 
-- **Public-Test / Evaluation Software:** RTOIQ is currently provided as a **free public test version**. Please test with **sample or anonymised datasets** and avoid uploading live customer personal data during testing.
-- **No Commercial Commitments:** Availability, storage durability guarantees, and uptime SLAs are not offered during this free testing phase.
+By creating an account, ticking the box at sign-up, or using the RTOIQ website or API, you agree to these Terms, the [Privacy Policy](/privacy), the [Billing, Cancellation and Refund Policy](/refund-policy) and the [Data Processing Addendum](/dpa). If you accept for a business, you confirm you are allowed to bind that business. You must be at least 18 years old.
 
-## 2. Scope of Service & Decision-Support Disclaimer
+We record the date and version of the Terms you accepted. When we change these Terms in a way that matters, we will show the new version when you next sign in and tell account owners by email.
 
-RTOIQ provides CSV cleaning and conflict diagnostics, return and courier Return-to-Origin (RTO) analytics, identity-ring overlap detection, and pre-dispatch checkout rule evaluation for D2C e-commerce teams.
+## 2. What RTOIQ does
 
-- **Decision Support Only (Not Guarantees):** All risk scores, heuristics, and checkout actions (`ALLOW_COD`, `VERIFY_WHATSAPP`, `REQUIRE_PREPAID`) are rule-based **decision-support indicators only**, not guarantees of delivery success, buyer intent, or fraud prevention.
-- **Merchant Responsibility:** You remain solely responsible for order fulfillment, buyer communications, COD policies, legal notices, and ensuring you have a lawful basis for any data processed through the workspace.
+RTOIQ helps online sellers in India reduce return-to-origin (RTO) losses. It cleans order files, shows RTO and return trends, scores customers and pincodes for risk, and can check cash-on-delivery (COD) orders before dispatch.
 
-## 3. Open-Access Fair-Use Caps & Rate Limits
+- **Scores are guidance, not guarantees.** Risk scores and suggested actions (allow COD, confirm by WhatsApp, ask for prepaid) come from rules applied to your own order history. They can be wrong. You decide what to do with each order.
+- **You stay responsible for your store.** That includes your COD policy, how you treat buyers, and having a lawful reason to process your buyers' data.
 
-- **Free Open Access:** RTOIQ currently operates at no charge with analytics workspaces, team seats, encrypted backups, webhooks, and checkout rule APIs enabled under fair-use caps.
-- **Per-Tenant Safety Caps:** To prevent abuse in public open access, per-organization fair-use caps apply (`25,000` orders/month, `5` workspaces, `5` team seats, `5` active API keys, `20` encrypted backups/month up to `5 MiB` each, `15` outbound alert emails/day, `1,000` webhooks/day, and request rate limits across authentication, sync, export, and API routes).
+## 3. Your account
 
-## 4. Account Security & Acceptable Use
+- Keep your password, invitation links, API keys and webhook secrets private. You are responsible for activity under your account and your team's logins.
+- The account owner controls who joins the organisation and what role each person has.
+- Tell us at {{SECURITY_EMAIL}} straight away if you think someone has accessed your account without permission.
 
-- Keep operator credentials, invitations, webhook secrets, and `X-Tenant-Api-Key` tokens confidential.
-- Email alerts may only be sent to verified operator or team-member addresses belonging to your organization.
-- Do not attempt cross-tenant access, SSRF probing against internal/private network addresses, automated scraping, DDoS scans, or bypassing App Check / signature verification.
+## 4. Your data
 
-## 5. Intellectual Property & Merchant Data Ownership
+- You own the order data you upload or sync, and everything you export.
+- For your buyers' personal data, you are the Data Fiduciary and we process it only on your instructions, as set out in the [Data Processing Addendum](/dpa).
+- Upload only the order fields RTOIQ needs. Never upload card numbers, CVVs, bank account numbers, Aadhaar or other government ID numbers, passwords or health information.
+- You can export your data at any time from Settings, and delete your account as described in the [Privacy Policy](/privacy).
 
-You retain **100% ownership** of all datasets, order ledgers, reviews, and exports you upload. RTOIQ retains all rights to its platform software, scoring engine, interface, and branding.
+## 5. Acceptable use
 
-## 6. Disclaimer of Warranties, Liability & Governing Law
+You must not:
 
-THE SERVICE IS PROVIDED **"AS IS"** AND **"AS AVAILABLE"** FOR TESTING AND EVALUATION PURPOSES, WITH ALL FAULTS AND WITHOUT WARRANTIES OF ANY KIND (EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, OR NON-INFRINGEMENT). TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE OPERATOR SHALL NOT BE LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR DATA-LOSS DAMAGES ARISING FROM USE OF THIS TEST SERVICE. These Terms are governed by the laws of **India**, without prejudice to mandatory consumer/data protection laws applicable in your jurisdiction; formal registered legal-entity and court venue details must be populated prior to commercial billing launch.
+- try to access another merchant's data, account or workspace;
+- probe, scan or attack RTOIQ, its API or its hosting providers, or try to get around rate limits, App Check or webhook signatures;
+- upload data you have no right to use, or use RTOIQ to discriminate against buyers on grounds such as religion, caste, gender or disability;
+- resell RTOIQ or copy its software, scoring rules or design.
+
+We may suspend an account that breaks these rules or puts other merchants at risk. Where we can, we will tell you first and give you a chance to fix the problem.
+
+## 6. Plans, limits and payment
+
+- The Free plan and each paid plan have the order, store and team limits shown on the pricing page. Usage limits and rate limits protect the service for everyone.
+- Paid plans are charged in advance in Indian rupees through our payment provider, Razorpay. Billing, cancellation and refunds are covered by the [Billing, Cancellation and Refund Policy](/refund-policy).
+- While RTOIQ is in beta, we may offer plans free of charge. Nothing is charged unless you choose a paid plan, and we will tell account owners by email before any charge starts.
+
+## 7. Availability and changes
+
+We work to keep RTOIQ available and your data safe, but we do not promise uninterrupted service. We may change or remove features.
+
+## 8. Ending the agreement
+
+You can stop using RTOIQ and delete your account at any time. We may end these Terms with 30 days' email notice, or straight away if you seriously break them. After the account ends, your data is deleted as set out in the [Privacy Policy](/privacy).
+
+## 9. Liability
+
+RTOIQ is provided "as is". To the extent the law allows:
+
+- we are not liable for indirect or consequential losses, such as lost profit, lost sales or shipping costs on orders you decided to dispatch or cancel;
+- our total liability to you for any claim is limited to the amount you paid us in the 12 months before the claim.
+
+Nothing in these Terms limits liability that cannot be limited by law.
+
+## 10. Governing law and disputes
+
+These Terms are governed by the laws of India. Please write to {{SUPPORT_EMAIL}} first so we can try to sort out any problem. If it is not resolved, the courts in India will have jurisdiction.
+
+## 11. Contact
+
+Email {{SUPPORT_EMAIL}} for support, privacy questions and security reports.

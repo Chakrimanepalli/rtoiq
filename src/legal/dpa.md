@@ -1,42 +1,46 @@
-<!-- REQUIRES LEGAL REVIEW -->
-# Data Processing Addendum (DPDP Act 2023 & GDPR)
+# Data Processing Addendum
 
-**Effective Version:** 2026-11-21
-**Product:** RTOIQ (`https://www.rtoiq.com`)
-**Processor / Operator:** Independent Product Operator of RTOIQ (`privacy@rtoiq.com`)
-**Legal Review Status:** Public-test draft pending qualified legal counsel review.
+**Effective:** {{EFFECTIVE_DATE}} · **Version:** {{VERSION}}
 
-This Data Processing Addendum ("DPA") supplements the [Terms of Service](/terms) whenever you process personal data through RTOIQ (`rtoiq.com`). **During the current free public test phase, you are advised to use sample or anonymised data only.**
+This Addendum forms part of the [Terms of Service](/terms) between RTOIQ, run by {{OPERATOR}} ("the Processor"), and the merchant using RTOIQ ("the Merchant"). It covers the personal data of the Merchant's buyers that the Merchant uploads or syncs.
 
-## 1. Nature & Purpose of Processing
+## 1. Roles
 
-RTOIQ processes uploaded or webhook-synced records solely to perform workspace actions initiated by your team:
+The Merchant is the Data Fiduciary for its buyers' personal data. The Processor processes that data only on the Merchant's instructions, which are the actions the Merchant takes in RTOIQ and these Terms.
 
-1. Clean, deduplicate, and normalize CSV or storefront order datasets;
-2. Compute customer/pincode heuristic indicators (`0–100`) and shared phone/address overlap diagnostics;
-3. Evaluate rule-based COD checkout checks via `/api/risk/check` and send operator alerts to verified tenant team addresses.
+## 2. What is processed and why
 
-## 2. Categories of Data & Retention
+- **Buyers' data:** order ID, customer ID, phone number, shipping address, pincode, order date and value, payment mode, delivery or RTO outcome, return reasons and the Merchant's review notes.
+- **Purpose:** cleaning and combining order files, working out RTO and return trends, scoring customers and pincodes for risk, checking COD orders before dispatch, and sending the alerts and exports the Merchant asks for.
+- **Not allowed:** card numbers, bank details, government ID numbers, passwords and health data must not be uploaded.
 
-- **Data Subjects & Fields:** End-buyer order identifiers (`customer_id`), phone digits, shipping address lines, postal/pincode codes, order timestamps, payment modes, values, return reasons, and operator review labels. Payment card PAN/CVV and government ID numbers are not required and must not be uploaded.
-- **Retention Schedule:** Active open-access retention defaults to **90 days** for order records and audit logs, and **30 days** for webhook events and encrypted backups (configurable downward in Settings), enforced by a daily scheduled purge job. Account deletion (`DELETE /api/account`) immediately revokes credentials/backups and completes hard erasure after a **30-day soft-delete grace window**.
+## 3. The Processor's promises
 
-## 3. Technical & Organizational Measures
+The Processor will:
 
-- **Multi-Tenant Isolation:** Organization scope is enforced server-side from verified Firebase Auth memberships (`OWNER`, `ADMIN`, `ANALYST`, `VIEWER`) plus PostgreSQL Row-Level Security (`SET LOCAL app.current_tenant_id`) when PostgreSQL is attached.
-- **Encryption & Redaction:** Integration secrets, webhook secrets, and server backups are encrypted at rest with **AES-256-GCM**; scoped API keys are hashed with SHA-256; logs scrub authorization headers, keys, buyer emails, phones, and addresses.
-- **Bot & Abuse Mitigations:** App Check verification (when enabled), distributed rate limiting, strict SSRF/DNS validation on outbound storefront URLs, and recipient allowlisting on email alerts.
-- **Data Subject Requests:** Supports self-service export (`GET /api/account/export`), immediate secret/backup wipe + scheduled erasure (`DELETE /api/account`), or manual requests sent to `privacy@rtoiq.com`.
+1. process buyers' data only to provide RTOIQ to that Merchant, never for its own purposes, another merchant, advertising or model training;
+2. keep each Merchant's data separate: every request is checked on the server against the signed-in person's organisation, and API keys only reach their own organisation's data;
+3. protect the data with the measures in section 5;
+4. make sure anyone with access to production data is bound to keep it confidential;
+5. help the Merchant answer buyers who use their rights under the DPDP Act, using export, correction and deletion tools or by request to {{PRIVACY_EMAIL}};
+6. delete the data when the Merchant deletes it, when it passes the retention period, or within 30 days of account deletion, except where the law requires longer.
 
-## 4. Security Incidents
+## 4. Sub-processors
 
-In the event of a confirmed breach affecting stored workspace data, the operator will make good-faith best efforts to notify affected account owners via email without undue delay (targeting notice within **72 hours** of confirmation) with known scope and remediation steps.
+The Merchant agrees that the Processor may use the providers listed in section 4 of the [Privacy Policy](/privacy). We will add any new provider to that list before it starts handling buyers' data. A Merchant who objects may delete its account.
 
-## 5. Infrastructure Subprocessors
+## 5. Security measures
 
-| Subprocessor | Purpose | Region / Notes |
-|---|---|---|
-| **Vercel** | Web hosting & serverless API execution | Configured Vercel deployment region |
-| **Google Firebase (Auth / App Check / Firestore)** | Authentication, bot protection, optional workspace sync | Project configured region |
-| **PostgreSQL** | Primary tenant database, rate-limit store & encrypted backups | Managed Postgres region |
-| **Resend / SMTP (When Configured)** | Outbound operator alert email dispatch | Configured mail provider region |
+- Server-side checks on every request against organisation membership and role (owner, admin, analyst, viewer), with automated tests that one merchant cannot read another's data.
+- AES-256-GCM encryption for store tokens, webhook secrets and backups; API keys stored as one-way hashes; HTTPS only.
+- Logs scrubbed of tokens, keys, emails, phone numbers and addresses.
+- Signature checks on incoming store and courier webhooks, and blocks on requests to private network addresses.
+- An audit log of actions in each organisation.
+
+## 6. Breaches
+
+If the Processor becomes aware of a breach affecting a Merchant's buyers' data, it will tell the Merchant's account owners by email without undue delay, and within 72 hours where possible, with what is known about the breach and what is being done.
+
+## 7. Merchant's duties
+
+The Merchant confirms it has a lawful basis to share its buyers' data with RTOIQ, has given buyers any notice the DPDP Act requires, and uploads only the fields listed in section 2.

@@ -31,7 +31,8 @@ describe('server emailService alert notifications', () => {
     const status = getEmailTransportStatus();
     expect(status.configured).toBe(false);
     expect(status.provider).toBe('none');
-    expect(status.fromEmail).toBe('alerts@rtoiq.com');
+    expect(status.fromEmail).toBe('support@rtoiq.com');
+    expect(status.replyToEmail).toBe('support@rtoiq.com');
     expect(status.smtpHost).toBe('');
   });
 
