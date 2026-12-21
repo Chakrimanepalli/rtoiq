@@ -28,7 +28,7 @@ export const SortableHeaderCell: React.FC<SortableHeaderCellProps> = ({
       <button
         type="button"
         onClick={onClick}
-        className={`group inline-flex items-center gap-1.5 px-2 py-1 -mx-2 -my-1 rounded cursor-pointer whitespace-nowrap transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+        className={`group inline-flex items-center gap-1.5 px-2 py-1 -mx-2 -my-1 rounded cursor-pointer whitespace-nowrap transition-colors duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
           isRight ? 'justify-end' : 'justify-start'
         } ${
           active

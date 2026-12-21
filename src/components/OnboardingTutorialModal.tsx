@@ -367,7 +367,7 @@ export const OnboardingTutorialModal: React.FC<OnboardingTutorialModalProps> = (
                 type="button"
                 onClick={() => setStepIndex(idx)}
                 aria-label={`Slide ${idx + 1}: ${slide.tabLabel}`}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                className={`h-1.5 rounded-full transition-[width,background-color] cursor-pointer ${
                   idx === stepIndex
                     ? 'w-5 bg-neutral-900 dark:bg-white'
                     : 'w-1.5 bg-neutral-300 dark:bg-neutral-700 hover:bg-neutral-400 dark:hover:bg-neutral-500'

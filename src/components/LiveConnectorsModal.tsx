@@ -683,7 +683,7 @@ export const LiveConnectorsModal: React.FC<LiveConnectorsModalProps> = ({
                         type="password"
                         value={credToken}
                         onChange={(e) => setCredToken(e.target.value)}
-                        placeholder="shpat_..."
+                        placeholder="shpat_…"
                         className="w-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-lg px-2.5 py-1.5 font-mono text-xs"
                       />
                     </div>
@@ -698,7 +698,7 @@ export const LiveConnectorsModal: React.FC<LiveConnectorsModalProps> = ({
                           type="password"
                           value={credConsumerKey}
                           onChange={(e) => setCredConsumerKey(e.target.value)}
-                          placeholder="ck_..."
+                          placeholder="ck_…"
                           className="w-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-lg px-2.5 py-1.5 font-mono text-xs"
                         />
                       </div>
@@ -710,7 +710,7 @@ export const LiveConnectorsModal: React.FC<LiveConnectorsModalProps> = ({
                           type="password"
                           value={credConsumerSecret}
                           onChange={(e) => setCredConsumerSecret(e.target.value)}
-                          placeholder="cs_..."
+                          placeholder="cs_…"
                           className="w-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111113] rounded-lg px-2.5 py-1.5 font-mono text-xs"
                         />
                       </div>
@@ -1285,7 +1285,7 @@ export const LiveConnectorsModal: React.FC<LiveConnectorsModalProps> = ({
                     disabled={isCheckingRisk}
                     className="px-4 py-1.5 text-xs font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-lg cursor-pointer disabled:opacity-50"
                   >
-                    {isCheckingRisk ? 'Evaluating...' : 'Evaluate Order Risk'}
+                    {isCheckingRisk ? 'Evaluating…' : 'Evaluate Order Risk'}
                   </button>
                 </div>
               </form>

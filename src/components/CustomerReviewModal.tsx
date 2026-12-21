@@ -456,7 +456,7 @@ export const CustomerReviewModal: React.FC<Props> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Example: Called customer; they promised to accept prepaid delivery next time."
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0C0E] px-3 py-2 text-xs text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0B0C0E] px-3 py-2 text-xs text-neutral-900 dark:text-neutral-100 focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
@@ -473,7 +473,7 @@ export const CustomerReviewModal: React.FC<Props> = ({
                 disabled={saving}
                 className="px-4 py-2 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                {saving ? 'Saving...' : 'Save Decision'}
+                {saving ? 'Saving…' : 'Save Decision'}
               </button>
             </div>
           </form>

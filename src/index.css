@@ -83,5 +83,16 @@
   }
 }
 
+@layer base {
+  h1, h2 { text-wrap: balance; }
+  section[id] { scroll-margin-top: 5rem; }
+  a, button, select, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: rgb(0 135 78 / 0.15); }
+  /* comfortable tap targets on phones */
+  @media (pointer: coarse) {
+    button, select, summary { min-height: 36px; }
+    footer a { display: inline-flex; align-items: center; min-height: 36px; }
+  }
+}
+
 html { color-scheme: light; -webkit-text-size-adjust: 100%; }
 html.dark { color-scheme: dark; }

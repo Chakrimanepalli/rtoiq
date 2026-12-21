@@ -206,6 +206,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] flex flex-col">
+      <a
+        href="#top"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black"
+      >
+        Skip to content
+      </a>
+
       {/* Beta Notice */}
       <div
         role="note"
@@ -267,19 +274,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      <main id="top" className="flex-1">
+      <main id="top" tabIndex={-1} className="flex-1">
+        <nav
+          aria-label="Section navigation"
+          className="md:hidden flex justify-between gap-2 px-6 border-b border-neutral-200 dark:border-neutral-800 text-sm font-medium text-neutral-600 dark:text-neutral-400"
+        >
+          <a href="#how-it-works" className="py-3 whitespace-nowrap">How it works</a>
+          <a href="#checks" className="py-3">Checks</a>
+          <a href="#pricing" className="py-3">Pricing</a>
+          <a href="/developers" className="py-3">Developers</a>
+        </nav>
         {/* Hero Split */}
         <section className="max-w-5xl mx-auto px-6 pt-14 pb-16 lg:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             {/* Left Proposition */}
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                <span>RTO Reduction Software</span>
-                <span aria-hidden="true">·</span>
-                <span>COD &amp; Return Checks</span>
-                <span aria-hidden="true">·</span>
-                <span>For Indian D2C &amp; Shopify Stores</span>
-              </div>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                RTO reduction software for Indian D2C &amp; Shopify stores
+              </p>
 
               <h1
                 className="font-display font-bold tracking-tight text-[#09090B] dark:text-[#FAFAFA] leading-[1.08]"
@@ -334,6 +346,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {/* Scenario Switcher */}
                   <div
                     role="tablist"
+                    onKeyDown={(e) => {
+                      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                      e.preventDefault();
+                      const i = PREVIEW_SCENARIOS.findIndex((sc) => sc.id === activeScenario.id);
+                      const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + PREVIEW_SCENARIOS.length) % PREVIEW_SCENARIOS.length;
+                      setSelectedScenarioId(PREVIEW_SCENARIOS[next].id);
+                      (e.currentTarget.children[next] as HTMLElement).focus();
+                    }}
                     aria-label="Sample order risk scenarios"
                     className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 dark:bg-neutral-900 rounded-lg"
                   >
@@ -345,6 +365,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           type="button"
                           role="tab"
                           aria-selected={active}
+                          tabIndex={active ? 0 : -1}
                           onClick={() => setSelectedScenarioId(sc.id)}
                           className={`min-h-[40px] px-2.5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap truncate ${
                             active
@@ -387,7 +408,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </dl>
 
                   {/* Decision & Score Summary */}
-                  <div className="flex items-center justify-between gap-4">
+                  <div aria-live="polite" className="flex items-center justify-between gap-4">
                     <div className={`inline-flex items-center gap-2 text-sm font-semibold ${statusTone}`}>
                       {activeScenario.statusKind === 'danger' && (
                         <AlertTriangle className="w-4 h-4 shrink-0" />

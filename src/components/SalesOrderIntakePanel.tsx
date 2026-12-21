@@ -350,105 +350,130 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
         <form onSubmit={handleSubmitSingle} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-1" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Order ID
               </label>
               <input
+                id="intake-field-1"
+                name="intake-field-1"
+                autoComplete="off"
                 type="text"
                 required
                 value={singleForm.orderId}
                 onChange={(e) => setSingleForm({ ...singleForm, orderId: e.target.value })}
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-2" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Order date
               </label>
               <input
+                id="intake-field-2"
+                name="intake-field-2"
+                autoComplete="off"
                 type="date"
                 required
                 value={singleForm.orderDate}
                 onChange={(e) => setSingleForm({ ...singleForm, orderDate: e.target.value })}
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-3" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Customer ID
               </label>
               <input
+                id="intake-field-3"
+                name="intake-field-3"
+                autoComplete="off"
                 type="text"
                 required
                 value={singleForm.customerId}
                 onChange={(e) => setSingleForm({ ...singleForm, customerId: e.target.value })}
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-4" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Phone number
               </label>
               <input
+                id="intake-field-4"
+                name="intake-field-4"
+                autoComplete="off"
                 type="text"
                 value={singleForm.phone}
                 onChange={(e) => setSingleForm({ ...singleForm, phone: e.target.value })}
-                placeholder="10-digit mobile"
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                inputMode="tel"
+                placeholder="e.g. 9876543210…"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-5" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 {postalLabel} (6 digits)
               </label>
               <input
+                id="intake-field-5"
+                name="intake-field-5"
+                autoComplete="off"
                 type="text"
                 required
                 value={singleForm.pincode}
                 onChange={(e) => setSingleForm({ ...singleForm, pincode: e.target.value })}
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div className="lg:col-span-2">
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-6" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Shipping street address
               </label>
               <input
+                id="intake-field-6"
+                name="intake-field-6"
+                autoComplete="off"
                 type="text"
                 value={singleForm.address}
                 onChange={(e) => setSingleForm({ ...singleForm, address: e.target.value })}
-                placeholder="Street, sector, city"
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                placeholder="Street, sector, city…"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-7" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Order Value ({currencyCode} {currencySymbol.trim()})
               </label>
               <input
+                id="intake-field-7"
+                name="intake-field-7"
+                autoComplete="off"
                 type="number"
                 required
                 min={1}
                 step="any"
                 value={singleForm.orderValue}
                 onChange={(e) => setSingleForm({ ...singleForm, orderValue: e.target.value })}
-                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-8" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Payment mode
               </label>
               <select
+                id="intake-field-8"
+                name="intake-field-8"
+                autoComplete="off"
                 value={singleForm.paymentMode}
                 onChange={(e) => setSingleForm({ ...singleForm, paymentMode: e.target.value })}
                 className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-medium text-neutral-900 dark:text-white cursor-pointer"
@@ -459,10 +484,13 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+              <label htmlFor="intake-field-9" className="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
                 Order status
               </label>
               <select
+                id="intake-field-9"
+                name="intake-field-9"
+                autoComplete="off"
                 value={singleForm.orderStatus}
                 onChange={(e) => handleSingleStatusChange(e.target.value)}
                 className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-2.5 py-2 text-xs font-medium text-neutral-900 dark:text-white cursor-pointer"
@@ -700,7 +728,7 @@ export const SalesOrderIntakePanel: React.FC<Props> = ({
               value={pasteBoxText}
               onChange={(e) => setPasteBoxText(e.target.value)}
               placeholder="ORD0101,2026-11-16,CUST10,9876543210,12 MG Road,560001,PREPAID,1999,Delivered,no,no,"
-              className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-3 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:outline-none focus:border-neutral-900"
+              className="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#0B0F17] px-3 py-2 text-xs font-mono text-neutral-900 dark:text-white focus:border-neutral-900"
             />
           </div>
 

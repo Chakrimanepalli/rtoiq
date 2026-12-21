@@ -491,6 +491,9 @@ export default function App() {
       root.classList.remove('dark');
     }
     localStorage.setItem('rs_theme', theme);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#09090B' : '#FAFAFA');
   }, [theme]);
 
   useEffect(() => {
@@ -1774,9 +1777,7 @@ export default function App() {
     );
     setOpenWorkspaceSession(true);
     setIsLandingAuthOpen(false);
-    setStatusBanner(
-      'Live workspace ready — sample D2C order ledger loaded. Explore the dashboard now; sign in to upload your own CSV.'
-    );
+    setStatusBanner(null);
   };
 
   useEffect(() => {
@@ -3993,7 +3994,7 @@ export default function App() {
                 >
                   <RtoiqLogo variant="full" className="h-6 w-auto" />
                   <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-                    {profile.storeName} · {rolePermissions.label}
+                    {profile.storeName}{user ? ` · ${rolePermissions.label}` : ' · Sample data'}
                   </div>
                 </button>
               )}
@@ -4051,7 +4052,8 @@ export default function App() {
                           maxLength={100}
                           value={newTenantInput}
                           onChange={(e) => setNewTenantInput(e.target.value)}
-                          placeholder="New organization name"
+                          aria-label="New organization name"
+                          placeholder="New organization name…"
                           className="flex-1 min-w-0 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 rounded-md px-2 py-1 text-xs text-black dark:text-white"
                         />
                         <button
@@ -4101,7 +4103,8 @@ export default function App() {
                         maxLength={100}
                         value={newStoreInput}
                         onChange={(e) => setNewStoreInput(e.target.value)}
-                        placeholder="New store name"
+                        aria-label="New store name"
+                        placeholder="New store name…"
                         className="flex-1 min-w-0 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 rounded-md px-2 py-1 text-xs text-black dark:text-white"
                       />
                       <button
@@ -4239,7 +4242,7 @@ export default function App() {
                 {/* Optional Demo Data Presets (Opt-In Only) */}
                 <div className="space-y-1.5">
                   <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                    Optional demo data
+                    Sample data
                   </div>
                   <div className="flex items-center justify-between gap-1 text-[11px] text-neutral-500">
                     <button
@@ -4247,7 +4250,7 @@ export default function App() {
                       onClick={() => handleLoadSampleDataset(false)}
                       className="hover:text-black dark:hover:text-white cursor-pointer"
                     >
-                      + 70 Demo
+                      70 orders
                     </button>
                     <span>·</span>
                     <button
@@ -4255,8 +4258,10 @@ export default function App() {
                       onClick={() => handleLoadSampleDataset(true)}
                       className="hover:text-black dark:hover:text-white cursor-pointer"
                     >
-                      + 73 Ring
+                      Fraud ring
                     </button>
+                    {import.meta.env.DEV && (
+                    <>
                     <span>·</span>
                     <button
                       type="button"
@@ -4265,6 +4270,8 @@ export default function App() {
                     >
                       + 10k Demo
                     </button>
+                    </>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -4272,7 +4279,7 @@ export default function App() {
                     className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white cursor-pointer transition-colors"
                   >
                     <FileSpreadsheet className="w-3 h-3 shrink-0" />
-                    <span>Load messy CSV demo</span>
+                    <span>Try a messy CSV</span>
                   </button>
                 </div>
 
@@ -4302,7 +4309,7 @@ export default function App() {
                       title="Toggle PII masking"
                       className="text-[11px] font-mono text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
                     >
-                      {piiMaskingEnabled ? 'Show Info' : 'Hide Info'}
+                      {piiMaskingEnabled ? 'Unmask' : 'Mask PII'}
                     </button>
                     <button
                       type="button"
@@ -4333,7 +4340,7 @@ export default function App() {
                   <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="truncate font-medium text-black dark:text-white">
-                        {user?.email || 'Live Preview Session'}
+                        {user?.email || 'Not signed in'}
                       </span>
                       {user ? (
                         <button
@@ -4349,7 +4356,7 @@ export default function App() {
                           onClick={() => setIsAccountModalOpen(true)}
                           className="text-[11px] font-mono text-good hover:underline cursor-pointer shrink-0"
                         >
-                          Preview
+                          Sign in
                         </button>
                       )}
                     </div>
@@ -4381,12 +4388,14 @@ export default function App() {
 
         {/* Minimal Spacious Main Canvas */}
         <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
-          <div
-            role="note"
-            className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-2 text-xs font-medium text-emerald-950 dark:text-emerald-100"
-          >
-            Free beta. Orders you upload are private to your account, and you can export or delete them anytime.
-          </div>
+          {user && (
+            <div
+              role="note"
+              className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-2 text-xs font-medium text-emerald-950 dark:text-emerald-100"
+            >
+              Free beta. Orders you upload are private to your account, and you can export or delete them anytime.
+            </div>
+          )}
           {/* Minimal Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
             <div>
@@ -4402,7 +4411,9 @@ export default function App() {
                 <span className="font-mono font-medium text-black dark:text-white">
                   {biAnalysis.summary.totalOrders.toLocaleString()}
                 </span>{' '}
-                orders · {currencyCfg.countryRegion} ({currencyCfg.code}) ·{' '}
+                orders · India (₹)
+                {user && ' · '}
+                {user && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('rules')}
@@ -4410,6 +4421,7 @@ export default function App() {
                 >
                   {operatorSession.operatorName} ({rolePermissions.label})
                 </button>
+                )}
               </p>
             </div>
 
@@ -4429,6 +4441,7 @@ export default function App() {
                       <button
                         key={w.id}
                         type="button"
+                        aria-pressed={biDateSlicer === w.id}
                         onClick={() => setBiDateSlicer(w.id)}
                         className={`px-2.5 py-1 font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                           biDateSlicer === w.id
@@ -4453,6 +4466,7 @@ export default function App() {
                       <button
                         key={pm.id}
                         type="button"
+                        aria-pressed={biPaySlicer === pm.id}
                         onClick={() => setBiPaySlicer(pm.id)}
                         className={`px-2.5 py-1 font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                           biPaySlicer === pm.id
@@ -4537,7 +4551,7 @@ export default function App() {
 
           {isProcessingCsv && (
             <div className="flex items-center justify-between gap-4 border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 px-4 py-2.5 text-xs text-neutral-700 dark:text-neutral-300 rounded-lg">
-              <span>Checking and cleaning your CSV file...</span>
+              <span>Checking and cleaning your CSV file…</span>
             </div>
           )}
 
@@ -4570,14 +4584,16 @@ export default function App() {
           {operatorSession.role === 'viewer' && (
             <div className="flex items-center justify-between gap-4 border border-neutral-300 dark:border-neutral-700 bg-neutral-100/70 dark:bg-neutral-900/60 px-4 py-2 text-xs text-neutral-700 dark:text-neutral-300 rounded-lg">
               <span>
-                Read-Only Viewer Role ({operatorSession.operatorName}): dashboards and CSV/PDF exports are enabled; order edits, rules, and data purge are restricted.
+                {user
+                  ? 'You have view-only access. You can explore and export, but not change orders or rules.'
+                  : 'You’re exploring sample orders. Sign in to upload your own.'}
               </span>
               <button
                 type="button"
-                onClick={() => setActiveTab('rules')}
+                onClick={() => (user ? setActiveTab('rules') : setIsAccountModalOpen(true))}
                 className="underline font-medium text-black dark:text-white cursor-pointer whitespace-nowrap"
               >
-                View team role
+                {user ? 'View team role' : 'Sign in'}
               </button>
             </div>
           )}
@@ -5416,8 +5432,8 @@ export default function App() {
                         type="text"
                         value={customerSearch}
                         onChange={(e) => setCustomerSearch(e.target.value)}
-                        placeholder="Search customer, phone, address..."
-                        className="w-full pl-8 pr-3 py-1.5 text-xs border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white rounded-lg focus:outline-none focus:border-black dark:focus:border-white"
+                        placeholder="Search customer, phone, address…"
+                        className="w-full pl-8 pr-3 py-1.5 text-xs border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white rounded-lg focus:border-black dark:focus:border-white"
                       />
                     </div>
                     <button
@@ -6082,8 +6098,8 @@ export default function App() {
                         type="text"
                         value={orderSearch}
                         onChange={(e) => setOrderSearch(e.target.value)}
-                        placeholder="Search order ID, customer, pincode..."
-                        className="w-full pl-8 pr-3 py-1.5 text-xs border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white rounded-lg focus:outline-none focus:border-black dark:focus:border-white"
+                        placeholder="Search order ID, customer, pincode…"
+                        className="w-full pl-8 pr-3 py-1.5 text-xs border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white rounded-lg focus:border-black dark:focus:border-white"
                       />
                     </div>
                     <button
@@ -6560,7 +6576,7 @@ export default function App() {
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     {!IS_PUBLIC_DEMO && hasFirebaseConfig() && user && db
                       ? syncingBatch
-                        ? 'Syncing batch orders cleanly with Firestore...'
+                        ? 'Syncing batch orders cleanly with Firestore…'
                         : 'All orders, customer dispositions, alerts, playbooks, and team settings store privately under your Google UID in Firestore.'
                       : 'Running in instant browser session mode so anyone can test CSV scoring, rules, and exports right away.'}
                   </p>

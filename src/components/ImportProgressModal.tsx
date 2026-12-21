@@ -75,7 +75,7 @@ export const ImportProgressModal: React.FC<ImportProgressModalProps> = ({
 
         <div className="w-full h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
           <div
-            className={`h-full transition-all duration-200 ${
+            className={`h-full transition-[width] duration-200 ${
               failedRowsCount > 0 && !busy
                 ? 'bg-amber-500'
                 : 'bg-[#16A34A] dark:bg-emerald-500'

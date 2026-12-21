@@ -615,7 +615,7 @@ export const TeamAndMailSettings: React.FC<TeamAndMailSettingsProps> = ({
             className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 rounded-md cursor-pointer disabled:opacity-50"
           >
             <Send className="w-3 h-3" />
-            <span>{isSendingTest ? 'Sending...' : 'Send Test Email'}</span>
+            <span>{isSendingTest ? 'Sending…' : 'Send Test Email'}</span>
           </button>
         </div>
 
