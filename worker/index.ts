@@ -6,12 +6,14 @@
  * Express app that Vercel runs from api/index.ts, through Cloudflare's Node.js
  * HTTP server support (cloudflare:node).
  *
- * Cron Triggers replace Vercel Cron: each schedule calls the matching
- * /api/cron/* route with the CRON_SECRET bearer token, so the auth and logging
- * path is the same as on Vercel.
+ * One Cron Trigger (every 5 minutes) replaces Vercel Cron and the old GitHub
+ * Actions webhook job: each run calls /api/cron/webhook-worker, plus the daily
+ * jobs at their time (worker/cronSchedule.ts), with the CRON_SECRET bearer
+ * token, so the auth and logging path is the same as on Vercel.
  */
 import { httpServerHandler } from 'cloudflare:node';
 import { createApiApp } from '../server/app.ts';
+import { cronRoutesFor } from './cronSchedule.ts';
 
 const PORT = 8787;
 
@@ -32,24 +34,23 @@ const handler = {
   },
 };
 
-const CRON_ROUTES: Record<string, string> = {
-  '0 2 * * *': '/api/cron/retention-purge',
-  '30 2 * * *': '/api/cron/billing-maintenance',
-};
-
 export default {
   fetch: handler.fetch,
-  async scheduled(controller: { cron: string }, _env: unknown, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    const route = CRON_ROUTES[controller.cron];
-    if (!route) return;
-    const req = new Request(`https://worker.internal${route}`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${process.env.CRON_SECRET || ''}` },
-    });
-    ctx.waitUntil(
-      handler.fetch(req, _env, ctx).then(async (res: Response) => {
-        if (!res.ok) console.warn(`cron ${route} returned ${res.status}`);
-      })
-    );
+  async scheduled(
+    controller: { cron: string; scheduledTime: number },
+    _env: unknown,
+    ctx: { waitUntil(p: Promise<unknown>): void }
+  ) {
+    for (const route of cronRoutesFor(controller.cron, controller.scheduledTime)) {
+      const req = new Request(`https://worker.internal${route}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${process.env.CRON_SECRET || ''}` },
+      });
+      ctx.waitUntil(
+        handler.fetch(req, _env, ctx).then(async (res: Response) => {
+          if (!res.ok) console.warn(`cron ${route} returned ${res.status}`);
+        })
+      );
+    }
   },
 };
