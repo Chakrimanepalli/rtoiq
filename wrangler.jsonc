@@ -17,7 +17,9 @@
     "RTOIQ_RUNTIME": "cloudflare"
   },
   "triggers": {
-    "crons": ["0 2 * * *", "30 2 * * *"]
+    // Every 5 minutes: drain queued store webhooks. Retention purge (02:00 UTC)
+    // and billing maintenance (02:30 UTC) run on those runs (worker/cronSchedule.ts).
+    "crons": ["*/5 * * * *"]
   },
   "observability": { "enabled": true }
 }
