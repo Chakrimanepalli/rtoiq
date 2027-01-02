@@ -781,7 +781,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={() => onOpenLegal('compliance')}
                 className="hover:text-black dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
               >
-                Regional Matrix
+                Privacy controls
               </button>
             )}
           </div>
